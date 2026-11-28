@@ -109,6 +109,7 @@ import app.fluffy.ui.components.DirectoryCounter
 import app.fluffy.ui.components.snackbar.LauncherSnackbarHost
 import app.fluffy.ui.components.snackbar.SnackbarManager
 import app.fluffy.ui.screens.ArchiveViewerScreen
+import app.fluffy.ui.screens.ConnectionsScreen
 import app.fluffy.ui.screens.DuplicatesScreen
 import app.fluffy.ui.screens.FileBrowserScreen
 import app.fluffy.ui.screens.SearchScreen
@@ -622,13 +623,17 @@ class MainActivity : AppCompatActivity() {
                                         onOpenFile = { file -> filesVM.openFile(file) },
 
                                         onQuickAccessClick = { item ->
-                                            lifecycleScope.launch {
-                                                val uri = item.uri
-                                                if (uri?.scheme == "shizuku") {
-                                                    val ok = ShizukuAccess.ensurePermission()
-                                                    if (!ok) return@launch
+                                            if (item.uri?.scheme == "fluffy-connections") {
+                                                backStack.add(ScreenKey.Connections)
+                                            } else {
+                                                lifecycleScope.launch {
+                                                    val uri = item.uri
+                                                    if (uri?.scheme == "shizuku") {
+                                                        val ok = ShizukuAccess.ensurePermission()
+                                                        if (!ok) return@launch
+                                                    }
+                                                    filesVM.openQuickAccessItem(item)
                                                 }
-                                                filesVM.openQuickAccessItem(item)
                                             }
                                         },
                                         onBookmarkClick = { bookmark ->
@@ -822,6 +827,16 @@ class MainActivity : AppCompatActivity() {
                                             }
                                         },
                                         viewModel = duplicatesVm
+                                    )
+                                }
+
+                                entry<ScreenKey.Connections> {
+                                    ConnectionsScreen(
+                                        onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                                        onOpenConnection = { connection ->
+                                            filesVM.openRemote(connection)
+                                            if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+                                        }
                                     )
                                 }
 

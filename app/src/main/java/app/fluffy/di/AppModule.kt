@@ -20,7 +20,10 @@ import app.fluffy.shell.ShizukuAccess
 import app.fluffy.shell.ShizukuBackend
 import app.fluffy.search.FileSearchEngine
 import app.fluffy.ui.components.snackbar.SnackbarManager
+import app.fluffy.remote.RemoteConnectionRepository
+import app.fluffy.remote.RemoteManager
 import app.fluffy.util.TrashManager
+import app.fluffy.viewmodel.ConnectionsViewModel
 import app.fluffy.viewmodel.DuplicatesViewModel
 import app.fluffy.viewmodel.FileBrowserViewModel
 import app.fluffy.viewmodel.SearchViewModel
@@ -48,7 +51,9 @@ val appModule = module {
     single { ShellIo(get<RootBackend>(), get<ShizukuBackend>()) }
 
     single { FileSystemAccess(androidContext(), get()) }
-    single { SafIo(androidContext(), get(), get(), get()) }
+    single { RemoteConnectionRepository(androidContext()) }
+    single { RemoteManager(get(), androidContext().filesDir) }
+    single { SafIo(androidContext(), get(), get(), get(), get()) }
 
     single<ArchiveEngine> { DefaultArchiveEngine(androidContext(), get()) }
 
@@ -61,9 +66,10 @@ val appModule = module {
     single { TrashManager { get<FileSystemAccess>().getAllStorageRoots() } }
     single { CacheManager(androidContext()) }
 
-    viewModel { FileBrowserViewModel(androidContext(), get(), get(), get(), get(), get(), get()) }
+    viewModel { FileBrowserViewModel(androidContext(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SearchViewModel(get(), get()) }
     viewModel { DuplicatesViewModel(get()) }
+    viewModel { ConnectionsViewModel(get(), get()) }
     viewModel { TasksViewModel(get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
 }

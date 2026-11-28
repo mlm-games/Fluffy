@@ -177,6 +177,13 @@ dependencies {
     implementation(libs.xz)
     implementation(libs.zstd.jni)
 
+    // Remote protocols
+    implementation(libs.jsch)
+    implementation(libs.commons.net)
+    implementation(libs.smbj)
+    implementation(libs.bcprov)
+    implementation(libs.okhttp)
+
     // Shizuku
     implementation(libs.api)
     implementation(libs.provider)

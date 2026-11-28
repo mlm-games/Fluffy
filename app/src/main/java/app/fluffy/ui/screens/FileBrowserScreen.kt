@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -299,7 +300,7 @@ fun FileBrowserScreen(
 
     val anySelected = selected.isNotEmpty() || selectedFiles.isNotEmpty()
 
-    val isShellDir = state.currentDir?.scheme in listOf("root", "shizuku")
+    val isShellDir = state.currentDir?.scheme in listOf("root", "shizuku", "sftp", "ftp", "smb", "webdav")
     val isFileSystemDir = state.currentLocation is BrowseLocation.FileSystem
 
     var searchActive by rememberSaveable(currentDirKey) { mutableStateOf(false) }
@@ -1829,6 +1830,7 @@ private fun getIconForQuickAccess(icon: String) = when (icon.lowercase()) {
     "shizuku" -> Icons.Default.Settings
     "sd" -> Icons.Filled.SdCard
     "terminal" -> Icons.Default.Settings
+    "cloud" -> Icons.Default.Cloud
     else -> Icons.Default.Folder
 }
 

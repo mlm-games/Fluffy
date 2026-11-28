@@ -24,6 +24,7 @@ class SafIo(
     private val fileSystemAccess: FileSystemAccess,
     private val shellIo: ShellIo,
     private val cacheManager: CacheManager,
+    private val remote: app.fluffy.remote.RemoteManager,
 ) {
 
     private val cr: ContentResolver get() = context.contentResolver
@@ -54,11 +55,14 @@ class SafIo(
 
     private fun isSymlink(f: File): Boolean = f.isSymlink()
 
+    private fun remoteSchemes() = setOf("sftp", "ftp", "smb", "webdav")
+
     private fun isRemoteDir(uri: Uri, srcPath: String): Boolean = when {
         isRoot(uri) -> shellIo.isDirRoot(srcPath)
         isShizuku(uri) -> shellIo.isDirShizuku(srcPath)
         uri.scheme == "file" -> File(requirePath(uri)).isDirectory
         uri.scheme == "content" -> docFileFromUri(uri)?.isDirectory == true
+        remote.isRemote(uri) -> runCatching { remote.isDirectory(uri) }.getOrDefault(false)
         else -> false
     }
 
@@ -125,7 +129,11 @@ class SafIo(
                 val name = df.name ?: return@mapNotNull null
                 ChildRef(name, df.uri, df.isDirectory)
             }
-            else -> emptyList()
+            else -> if (remote.isRemote(uri)) {
+                runCatching {
+                    remote.list(uri).map { ChildRef(it.name, remote.child(uri, it.name), it.isDir) }
+                }.getOrDefault(emptyList())
+            } else emptyList()
         }
         return refs.sortedWith(compareBy<ChildRef> { !it.isDir }.thenBy { it.name.lowercase() })
     }
@@ -257,6 +265,7 @@ class SafIo(
                 }
                 requireNotNull(cr.openInputStream(uri)) { "openInputStream null $uri" }
             }
+            remote.isRemote(uri) -> remote.openIn(uri)
             else -> throw IOException("Unsupported URI scheme: ${uri.scheme}")
         }
     }
@@ -272,6 +281,7 @@ class SafIo(
             uri.scheme == "content" -> {
                 requireNotNull(cr.openOutputStream(uri, "w")) { "openOutputStream null $uri" }
             }
+            remote.isRemote(uri) -> remote.openOut(uri)
             else -> throw IOException("Unsupported URI scheme: ${uri.scheme}")
         }
     }
@@ -313,6 +323,15 @@ class SafIo(
                 } else {
                     requireNotNull(p.createDirectory(name)?.uri) { "Failed to create dir" }
                 }
+            }
+            remote.isRemote(parent) -> {
+                val child = remote.child(parent, name)
+                if (!remote.exists(child)) {
+                    if (!runCatching { remote.mkdir(child) }.getOrDefault(false)) {
+                        throw IOException("mkdir failed: $child")
+                    }
+                }
+                child
             }
             else -> throw IOException("Unsupported URI scheme: ${parent.scheme}")
         }
@@ -369,6 +388,11 @@ class SafIo(
                 }
                 requireNotNull(p.createFile(mime, name)?.uri) { "Failed to create file" }
             }
+            remote.isRemote(parent) -> {
+                val child = remote.child(parent, name)
+                if (overwrite && remote.exists(child)) remote.delete(child)
+                child
+            }
             else -> throw IOException("Unsupported URI scheme: ${parent.scheme}")
         }
     }
@@ -378,6 +402,7 @@ class SafIo(
         isShizuku(uri) -> runCatching { shellIo.isDirShizuku(path(uri)) || shellIo.isFileShizuku(path(uri)) }.getOrDefault(false)
         uri.scheme == "file" -> runCatching { File(requirePath(uri)).exists() }.getOrDefault(false)
         uri.scheme == "content" -> docFileFromUri(uri)?.exists() == true
+        remote.isRemote(uri) -> runCatching { remote.exists(uri) }.getOrDefault(false)
         else -> false
     }
 
@@ -423,6 +448,16 @@ class SafIo(
                 }
                 current.uri
             }
+            remote.isRemote(parent) -> {
+                var current = parent
+                for (seg in relativePath.split('/').filter { it.isNotBlank() }) {
+                    if (seg == "." || seg == ".." || '\u0000' in seg) throw IOException("Invalid segment: $seg")
+                    val child = remote.child(current, seg)
+                    if (!remote.exists(child)) remote.mkdir(child)
+                    current = child
+                }
+                current
+            }
             else -> throw IOException("Unsupported URI scheme: ${parent.scheme}")
         }
     }
@@ -465,6 +500,16 @@ class SafIo(
                     throw e
                 }
             }
+            in remoteSchemes() -> {
+                try {
+                    openOut(target).use { out ->
+                        input().use { `in` -> copyWithProgress(`in`, out, onProgress) }
+                    }
+                } catch (e: Exception) {
+                    runCatching { delete(target) }
+                    throw e
+                }
+            }
             else -> throw IOException("Unsupported URI scheme")
         }
         target
@@ -495,6 +540,7 @@ class SafIo(
                     tree.findFile(name) != null
                 }
             }
+            remote.isRemote(parent) -> runCatching { remote.exists(remote.child(parent, name)) }.getOrDefault(false)
             else -> false
         }
     }
@@ -531,6 +577,7 @@ class SafIo(
                 val doc = DocumentFile.fromSingleUri(context, uri) ?: DocumentFile.fromTreeUri(context, uri)
                 doc?.name ?: "item"
             }
+            remote.isRemote(uri) -> remote.nameOf(uri)
             else -> "item"
         }
     }
@@ -553,6 +600,7 @@ class SafIo(
                 else f.deleteRecursively()
             }
             uri.scheme == "content" -> docFileFromUri(uri)?.delete() == true
+            remote.isRemote(uri) -> runCatching { remote.delete(uri) }.getOrDefault(false)
             else -> false
         }
     }
@@ -586,6 +634,10 @@ class SafIo(
                     false
                 }
             }
+            remote.isRemote(uri) -> {
+                val parent = remote.parent(uri) ?: return false
+                runCatching { remote.rename(uri, remote.child(parent, newName)) }.getOrDefault(false)
+            }
             else -> false
         }
     }
@@ -609,6 +661,10 @@ class SafIo(
                     true
                 }
                 isRoot(srcUri) || isShizuku(srcUri) -> {
+                    copyAnyRecursive(srcUri, targetParent, overwrite)
+                    true
+                }
+                remote.isRemote(srcUri) -> {
                     copyAnyRecursive(srcUri, targetParent, overwrite)
                     true
                 }
@@ -690,6 +746,9 @@ class SafIo(
                 srcUri.scheme == "file" -> File(requirePath(srcUri)).listFiles().orEmpty()
                     .filter { !isSymlink(it) }
                     .map { Uri.fromFile(it) to it.isDirectory }
+                remote.isRemote(srcUri) -> runCatching {
+                    remote.list(srcUri).map { remote.child(srcUri, it.name) to it.isDir }
+                }.getOrDefault(emptyList())
                 else -> docFileFromUri(srcUri)?.listFiles().orEmpty().map { it.uri to it.isDirectory }
             }
             children.forEach { (child, _) -> copyAnyRecursive(child, newParent, overwrite, depth + 1) }
@@ -716,7 +775,8 @@ class SafIo(
             val sameBackend = (isRoot(srcUri) && isRoot(targetParent)) ||
                 (isShizuku(srcUri) && isShizuku(targetParent)) ||
                 (srcUri.scheme == "file" && targetParent.scheme == "file") ||
-                (srcUri.scheme == "content" && targetParent.scheme == "content")
+                (srcUri.scheme == "content" && targetParent.scheme == "content") ||
+                (remote.isRemote(srcUri) && remote.isRemote(targetParent) && srcUri.host == targetParent.host && srcUri.scheme == targetParent.scheme)
             val isDir = isRemoteDir(srcUri, srcPath)
             val name = queryDisplayName(srcUri)
             if (sameBackend) {
@@ -744,6 +804,7 @@ class SafIo(
                 val doc = docFileFromUri(uri) ?: return@withContext false
                 deleteDocRecursive(doc)
             }
+            remote.isRemote(uri) -> runCatching { remote.delete(uri) }.getOrDefault(false)
             else -> false
         }
     }

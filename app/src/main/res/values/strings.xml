@@ -407,4 +407,19 @@
     <string name="trash_empty_all">Empty trash</string>
     <string name="trash_empty_confirm">Permanently delete everything in the trash?</string>
     <string name="move_to_trash">Move to trash</string>
+    <string name="connections">Connections</string>
+    <string name="remote_open">Open</string>
+    <string name="remote_edit">Edit</string>
+    <string name="remote_add">Add connection</string>
+    <string name="remote_save">Save</string>
+    <string name="remote_name">Name</string>
+    <string name="remote_host">Host</string>
+    <string name="remote_port">Port</string>
+    <string name="remote_username">Username</string>
+    <string name="remote_password">Password</string>
+    <string name="remote_share">Share</string>
+    <string name="remote_domain">Domain</string>
+    <string name="remote_start_path">Start path</string>
+    <string name="remote_https">HTTPS</string>
+    <string name="remote_invalid">Check the name, host and port</string>
 </resources>

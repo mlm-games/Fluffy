@@ -70,7 +70,8 @@ class FileBrowserViewModel(
     @Suppress("unused") private val archive: ArchiveEngine,
     private val settings: SettingsRepository,
     private val bookmarksRepository: BookmarksRepository,
-    private val snackbarManager: SnackbarManager
+    private val snackbarManager: SnackbarManager,
+    private val remote: app.fluffy.remote.RemoteManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FileBrowserState())
@@ -444,6 +445,15 @@ class FileBrowserViewModel(
             )
         }
 
+        items.add(
+            QuickAccessItem(
+                name = getString(R.string.connections),
+                icon = "cloud",
+                file = null,
+                uri = Uri.parse("fluffy-connections://local")
+            )
+        )
+
         return items
     }
 
@@ -494,6 +504,10 @@ class FileBrowserViewModel(
         return FileSort.sortFiles(filtered, sortMode, sortReverse)
     }
 
+    fun openRemote(connection: app.fluffy.remote.RemoteConnection) {
+        openDir(remote.rootUri(connection))
+    }
+
     fun openRoot(uri: Uri) { // for picked SAF trees; not used for root/shizuku
         viewModelScope.launch {
             val location = BrowseLocation.SAF(uri)
@@ -532,9 +546,15 @@ class FileBrowserViewModel(
                 if (idx >= 0) anchored.take(idx + 1) else anchored + location
             }
 
-            if (uri.scheme == "root" || uri.scheme == "shizuku") {
+            if (uri.scheme == "root" || uri.scheme == "shizuku" || remote.isRemote(uri)) {
                 val shellList = withContext(Dispatchers.IO) {
-                    runCatching { io.listShell(uri) }.getOrDefault(emptyList())
+                    runCatching {
+                        if (remote.isRemote(uri)) {
+                            io.listChildRefs(uri).map { ShellEntry(it.name, it.isDir, it.uri) }
+                        } else {
+                            io.listShell(uri)
+                        }
+                    }.getOrDefault(emptyList())
                 }
                 _state.value.selectedItems.clear()
                 _state.value = st.copy(
@@ -586,8 +606,8 @@ class FileBrowserViewModel(
             }
             is BrowseLocation.SAF -> {
                 val cur = st.currentDir
-                if (cur != null && (cur.scheme == "root" || cur.scheme == "shizuku")) {
-                    val parent = upOfShell(cur)
+                if (cur != null && (cur.scheme == "root" || cur.scheme == "shizuku" || remote.isRemote(cur))) {
+                    val parent = if (remote.isRemote(cur)) remote.parent(cur) else upOfShell(cur)
                     if (parent != null) {
                         _state.value = _state.value.copy(
                             stack = if (_state.value.stack.size > 1) _state.value.stack.dropLast(1) else _state.value.stack
@@ -648,9 +668,15 @@ class FileBrowserViewModel(
                 }
                 is BrowseLocation.SAF -> {
                     val uri = location.uri
-                    if (uri.scheme == "root" || uri.scheme == "shizuku") {
+                    if (uri.scheme == "root" || uri.scheme == "shizuku" || remote.isRemote(uri)) {
                         val items = withContext(Dispatchers.IO) {
-                            runCatching { io.listShell(uri) }.getOrDefault(emptyList())
+                            runCatching {
+                                if (remote.isRemote(uri)) {
+                                    io.listChildRefs(uri).map { ShellEntry(it.name, it.isDir, it.uri) }
+                                } else {
+                                    io.listShell(uri)
+                                }
+                            }.getOrDefault(emptyList())
                         }
                         _state.value = _state.value.copy(shellItems = filteredShell(items))
                     } else {

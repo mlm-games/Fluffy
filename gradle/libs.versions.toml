@@ -3,6 +3,10 @@ activityCompose = "1.13.0"
 appcompat = "1.7.1"
 coilCompose = "3.6.3"
 commonsCompress = "1.28.0"
+commonsNet = "3.11.1"
+jsch = "2.28.5"
+smbj = "0.13.0"
+bcprov = "1.85"
 coreKtx = "1.19.0"
 datastorePreferences = "1.2.1"
 androidGradlePlugin = "9.3.0"
@@ -69,6 +73,10 @@ coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coilCo
 coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coilCompose" }
 coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coilCompose" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
+commons-net = { module = "commons-net:commons-net", version.ref = "commonsNet" }
+jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
+smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
+bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bcprov" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlinStdlib" }
