@@ -11,20 +11,7 @@ class FileSystemAccess(
     private val storageAccessPolicy: StorageAccessPolicy,
 ) {
     companion object {
-        fun isArchiveFile(fileName: String): Boolean {
-            val lower = fileName.lowercase()
-            return lower.endsWith(".zip") ||
-                lower.endsWith(".7z") ||
-                lower.endsWith(".tar") ||
-                lower.endsWith(".tar.gz") ||
-                lower.endsWith(".tgz") ||
-                lower.endsWith(".tar.bz2") ||
-                lower.endsWith(".tbz2") ||
-                lower.endsWith(".tar.xz") ||
-                lower.endsWith(".txz") ||
-                lower.endsWith(".jar") ||
-                lower.endsWith(".apk")
-        }
+        fun isArchiveFile(fileName: String): Boolean = app.fluffy.util.ArchiveTypes.isArchive(fileName)
 
         fun getMimeType(fileName: String): String {
             val lower = fileName.lowercase()

@@ -192,6 +192,15 @@ data class AppSettings(
     val enableShizuku: Boolean = false,
 
     @Setting(
+        titleKey = FluffySettingsKeys.SETTING_ENABLE_TRASH,
+        descriptionKey = FluffySettingsKeys.SETTING_ENABLE_TRASH_DESCRIPTION,
+        category = System::class,
+        type = Toggle::class,
+        key = "enable_trash"
+    )
+    val enableTrash: Boolean = false,
+
+    @Setting(
         titleKey = FluffySettingsKeys.SETTING_EXTRACT_INTO_SUBFOLDER,
         descriptionKey = FluffySettingsKeys.SETTING_EXTRACT_INTO_SUBFOLDER_DESCRIPTION,
         category = Archives::class,

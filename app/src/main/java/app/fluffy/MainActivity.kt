@@ -109,14 +109,18 @@ import app.fluffy.ui.components.DirectoryCounter
 import app.fluffy.ui.components.snackbar.LauncherSnackbarHost
 import app.fluffy.ui.components.snackbar.SnackbarManager
 import app.fluffy.ui.screens.ArchiveViewerScreen
+import app.fluffy.ui.screens.DuplicatesScreen
 import app.fluffy.ui.screens.FileBrowserScreen
 import app.fluffy.ui.screens.SearchScreen
 import app.fluffy.ui.screens.SettingsScreen
 import app.fluffy.ui.screens.TasksScreen
+import app.fluffy.ui.screens.TrashScreen
 import app.fluffy.ui.theme.AppTheme
 import app.fluffy.ui.util.ScreenKey
 import app.fluffy.util.AppLog
+import app.fluffy.util.TrashManager
 import app.fluffy.viewmodel.BrowseLocation
+import app.fluffy.viewmodel.DuplicatesViewModel
 import app.fluffy.viewmodel.FileBrowserState
 import app.fluffy.viewmodel.FileBrowserViewModel
 import app.fluffy.viewmodel.PendingAction
@@ -164,6 +168,7 @@ class MainActivity : AppCompatActivity() {
     private val snackbar: SnackbarManager by inject()
     private val cacheManager: CacheManager by inject()
     private val remountApprover: RemountApprover by inject()
+    private val trashManager: TrashManager by inject()
 
     private val filesVM: FileBrowserViewModel by viewModel()
     private val tasksVM: TasksViewModel by viewModel()
@@ -533,6 +538,30 @@ class MainActivity : AppCompatActivity() {
                                             backStack.add(ScreenKey.Search(scope = dirUri.toString()))
                                         },
 
+                                        onOpenDuplicates = { dirUri ->
+                                            backStack.add(ScreenKey.Duplicates(scope = dirUri.toString()))
+                                        },
+
+                                        trashEnabled = s.enableTrash,
+                                        onOpenTrash = {
+                                            backStack.add(ScreenKey.Trash)
+                                        },
+
+                                        onTrashSelected = { list ->
+                                            lifecycleScope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    if (settingsRepository.settingsFlow.first().enableTrash) {
+                                                        val local = list.filter { it.scheme == "file" }
+                                                        trashManager.trash(local.mapNotNull { it.path?.let(::File) })
+                                                        list.filter { it.scheme != "file" }.forEach { io.deleteTree(it) }
+                                                    } else {
+                                                        list.forEach { io.deleteTree(it) }
+                                                    }
+                                                }
+                                                filesVM.refreshCurrentDir()
+                                            }
+                                        },
+
                                         onCopySelected = { list ->
                                             if (s.taskMode) {
                                                 addQueuedTask(
@@ -766,6 +795,39 @@ class MainActivity : AppCompatActivity() {
                                             if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
                                         },
                                         viewModel = searchVm
+                                    )
+                                }
+
+                                entry<ScreenKey.Duplicates> { args ->
+                                    val scopeUri = runCatching { args.scope.toUri() }.getOrNull()
+                                    val duplicatesVm: DuplicatesViewModel = koinViewModel()
+                                    LaunchedEffect(scopeUri) { scopeUri?.let(duplicatesVm::setScope) }
+                                    DuplicatesScreen(
+                                        scopeLabel = scopeUri?.path ?: args.scope,
+                                        onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                                        onDeleteSelected = { list ->
+                                            lifecycleScope.launch {
+                                                val enabled = settingsRepository.settingsFlow.first().enableTrash
+                                                withContext(Dispatchers.IO) {
+                                                    if (enabled) {
+                                                        val local = list.filter { it.scheme == "file" }
+                                                        trashManager.trash(local.mapNotNull { it.path?.let(::File) })
+                                                        list.filter { it.scheme != "file" }.forEach { io.deleteTree(it) }
+                                                    } else {
+                                                        list.forEach { io.deleteTree(it) }
+                                                    }
+                                                }
+                                                filesVM.refreshCurrentDir()
+                                                duplicatesVm.rescan()
+                                            }
+                                        },
+                                        viewModel = duplicatesVm
+                                    )
+                                }
+
+                                entry<ScreenKey.Trash> {
+                                    TrashScreen(
+                                        onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
                                     )
                                 }
 

@@ -19,7 +19,9 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
+import org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -49,6 +51,10 @@ class DefaultArchiveEngine(
             ArchiveTypes.Kind.TARGZ -> listTar { GzipCompressorInputStream(open()) }
             ArchiveTypes.Kind.TARBZ2 -> listTar { BZip2CompressorInputStream(open()) }
             ArchiveTypes.Kind.TARXZ -> listTar { XZCompressorInputStream(open()) }
+            ArchiveTypes.Kind.TARZST -> listTar { ZstdCompressorInputStream(open()) }
+            ArchiveTypes.Kind.TARLZ4 -> listTar { FramedLZ4CompressorInputStream(open(), true) }
+            ArchiveTypes.Kind.ZSTD -> listSingleStream(archiveName)
+            ArchiveTypes.Kind.LZ4 -> listSingleStream(archiveName)
         }
     }
 
@@ -101,6 +107,10 @@ class DefaultArchiveEngine(
             ArchiveTypes.Kind.TARGZ -> extractTar({ GzipCompressorInputStream(open()) }, create, onProgress)
             ArchiveTypes.Kind.TARBZ2 -> extractTar({ BZip2CompressorInputStream(open()) }, create, onProgress)
             ArchiveTypes.Kind.TARXZ -> extractTar({ XZCompressorInputStream(open()) }, create, onProgress)
+            ArchiveTypes.Kind.TARZST -> extractTar({ ZstdCompressorInputStream(open()) }, create, onProgress)
+            ArchiveTypes.Kind.TARLZ4 -> extractTar({ FramedLZ4CompressorInputStream(open(), true) }, create, onProgress)
+            ArchiveTypes.Kind.ZSTD -> extractSingleStream(archiveName, open, create, { ZstdCompressorInputStream(it) }, onProgress)
+            ArchiveTypes.Kind.LZ4 -> extractSingleStream(archiveName, open, create, { FramedLZ4CompressorInputStream(it, true) }, onProgress)
         }
     }
 
@@ -726,6 +736,39 @@ class DefaultArchiveEngine(
     private fun stageSevenZTemp(archiveName: String, open: () -> InputStream): File {
         val safe = if (archiveName.lowercase(Locale.ROOT).endsWith(".7z")) archiveName else "in.7z"
         return io.stageToTemp(safe) { open() }
+    }
+
+    private fun listSingleStream(archiveName: String): ArchiveEngine.ListResult {
+        val name = ArchiveTypes.baseNameForExtraction(archiveName)
+        return ArchiveEngine.ListResult(
+            listOf(ArchiveEngine.Entry(name, false, -1L, 0L)),
+            encrypted = false
+        )
+    }
+
+    private fun extractSingleStream(
+        archiveName: String,
+        open: () -> InputStream,
+        create: (String, Boolean) -> OutputStream,
+        decompress: (InputStream) -> InputStream,
+        onProgress: (Long, Long) -> Unit
+    ) {
+        val name = ArchiveTypes.baseNameForExtraction(archiveName)
+        decompress(open()).use { input ->
+            create(name, false).use { out ->
+                val buf = ByteArray(128 * 1024)
+                var total = 0L
+                var read = input.read(buf)
+                while (read != -1) {
+                    if (read > 0) {
+                        out.write(buf, 0, read)
+                        total += read
+                        onProgress(total, -1L)
+                    }
+                    read = input.read(buf)
+                }
+            }
+        }
     }
 
     // TAR related

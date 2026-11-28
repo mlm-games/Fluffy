@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -97,6 +99,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -202,6 +205,10 @@ fun FileBrowserScreen(
     onOpenWith: (Uri, String) -> Unit = { _, _ -> },
     onOpenArchive: (Uri) -> Unit,
     onOpenRecursiveSearch: (Uri) -> Unit = {},
+    onOpenDuplicates: (Uri) -> Unit = {},
+    onOpenTrash: () -> Unit = {},
+    onTrashSelected: (List<Uri>) -> Unit = {},
+    trashEnabled: Boolean = false,
     onCopySelected: (List<Uri>) -> Unit = {},
     onMoveSelected: (List<Uri>) -> Unit = {},
     onDeleteSelected: (List<Uri>) -> Unit = {},
@@ -546,6 +553,16 @@ fun FileBrowserScreen(
                                         }
                                     )
                                 }
+                                if (!pickFolderMode && currentLocation !is BrowseLocation.QuickAccess && currentDirUri != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.find_duplicates)) },
+                                        leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                                        onClick = {
+                                            overflowMenuExpanded = false
+                                            onOpenDuplicates(currentDirUri)
+                                        }
+                                    )
+                                }
                                 if (!pickFolderMode && currentLocation !is BrowseLocation.QuickAccess) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.add_bookmark)) },
@@ -572,6 +589,16 @@ fun FileBrowserScreen(
                                             overflowMenuExpanded = false
                                             propertiesUris = listOf(currentDirUri)
                                             showPropertiesDialog = true
+                                        }
+                                    )
+                                }
+                                if (!pickFolderMode && trashEnabled) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.trash)) },
+                                        leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                        onClick = {
+                                            overflowMenuExpanded = false
+                                            onOpenTrash()
                                         }
                                     )
                                 }
@@ -770,6 +797,19 @@ fun FileBrowserScreen(
                                         }
                                     )
 
+                                    if (trashEnabled) {
+                                        AssistChip(
+                                            onClick = {
+                                                onTrashSelected(allSelectedUris)
+                                                selected.clear()
+                                                selectedFiles.clear()
+                                            },
+                                            label = { Text(stringResource(R.string.move_to_trash)) },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
+                                            }
+                                        )
+                                    }
                                     AssistChip(
                                         onClick = { onShareSelected(allSelectedUris) },
                                         label = { Text(stringResource(R.string.share)) },
@@ -847,6 +887,19 @@ fun FileBrowserScreen(
         }
     ) {
         val isGrid = viewMode == 1
+
+        val scrollKey = state.currentDir?.path?.takeIf { it.isNotBlank() }
+            ?: currentDirUri?.toString()
+            ?: currentLocation.toString()
+        var scrollMemory by rememberSaveable { mutableStateOf(emptyMap<String, Int>()) }
+        val listState = remember(scrollKey) { LazyListState(scrollMemory[scrollKey] ?: 0) }
+        val gridState = remember(scrollKey) { LazyGridState(scrollMemory[scrollKey] ?: 0) }
+        DisposableEffect(scrollKey) {
+            onDispose {
+                val index = if (isGrid) gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
+                if (index > 0) scrollMemory = scrollMemory + (scrollKey to index)
+            }
+        }
 
         @Composable
         fun FileBrowserEntry(
@@ -980,6 +1033,7 @@ fun FileBrowserScreen(
                     if (isFileSystemDir) {
                         if (isGrid) {
                             LazyVerticalGrid(
+                                state = gridState,
                                 columns = GridCells.Adaptive(minSize = 140.dp),
                                 modifier = listMod,
                                 contentPadding = PaddingValues(8.dp),
@@ -992,6 +1046,7 @@ fun FileBrowserScreen(
                             }
                         } else {
                             LazyColumn(
+                                state = listState,
                                 modifier = listMod,
                                 contentPadding = PaddingValues(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1004,6 +1059,7 @@ fun FileBrowserScreen(
                     } else if (isShellDir) {
                         if (isGrid) {
                             LazyVerticalGrid(
+                                state = gridState,
                                 columns = GridCells.Adaptive(minSize = 140.dp),
                                 modifier = listMod,
                                 contentPadding = PaddingValues(8.dp),
@@ -1016,6 +1072,7 @@ fun FileBrowserScreen(
                             }
                         } else {
                             LazyColumn(
+                                state = listState,
                                 modifier = listMod,
                                 contentPadding = PaddingValues(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1028,6 +1085,7 @@ fun FileBrowserScreen(
                     } else {
                         if (isGrid) {
                             LazyVerticalGrid(
+                                state = gridState,
                                 columns = GridCells.Adaptive(minSize = 140.dp),
                                 modifier = listMod,
                                 contentPadding = PaddingValues(8.dp),
@@ -1040,6 +1098,7 @@ fun FileBrowserScreen(
                             }
                         } else {
                             LazyColumn(
+                                state = listState,
                                 modifier = listMod,
                                 contentPadding = PaddingValues(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)

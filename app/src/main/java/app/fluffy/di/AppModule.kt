@@ -20,6 +20,8 @@ import app.fluffy.shell.ShizukuAccess
 import app.fluffy.shell.ShizukuBackend
 import app.fluffy.search.FileSearchEngine
 import app.fluffy.ui.components.snackbar.SnackbarManager
+import app.fluffy.util.TrashManager
+import app.fluffy.viewmodel.DuplicatesViewModel
 import app.fluffy.viewmodel.FileBrowserViewModel
 import app.fluffy.viewmodel.SearchViewModel
 import app.fluffy.viewmodel.SettingsViewModel
@@ -56,10 +58,12 @@ val appModule = module {
     single { SnackbarManager() }
 
     single { FileSearchEngine(get()) }
+    single { TrashManager { get<FileSystemAccess>().getAllStorageRoots() } }
     single { CacheManager(androidContext()) }
 
     viewModel { FileBrowserViewModel(androidContext(), get(), get(), get(), get(), get(), get()) }
     viewModel { SearchViewModel(get(), get()) }
+    viewModel { DuplicatesViewModel(get()) }
     viewModel { TasksViewModel(get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
 }

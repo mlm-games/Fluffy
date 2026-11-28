@@ -193,6 +193,8 @@
     <string name="setting_enable_root_desc">Browse and write to system folders using root shell</string>
     <string name="setting_enable_shizuku">Enable Shizuku</string>
     <string name="setting_enable_shizuku_desc">Use Shizuku for shell commands and APK install</string>
+    <string name="setting_enable_trash">Enable Trash</string>
+    <string name="setting_enable_trash_desc">Move deleted local files to a hidden trash folder instead of deleting them permanently</string>
     <string name="setting_extract_into_subfolder">Extract into subfolder</string>
     <string
         name="setting_extract_into_subfolder_desc"
@@ -381,4 +383,28 @@
     <string name="remount_message">This file is on the read-only partition %1$s. Fluffy needs to remount it as read-write to continue. The change lasts until the device restarts.</string>
     <string name="remount_dont_ask">Don\'t ask again</string>
     <string name="remount_action">Remount</string>
+    <string name="find_duplicates">Find duplicates</string>
+    <string name="rescan">Rescan</string>
+    <string name="duplicates_summary">%1$d groups, %2$d files, %3$d entries scanned</string>
+    <string name="duplicates_limited">Scan limited; results may be incomplete.</string>
+    <string name="duplicates_empty">No duplicate files found.</string>
+    <string name="duplicates_selected">%1$d selected for deletion</string>
+    <string name="duplicates_group_size">Duplicate group · %1$s each</string>
+    <string name="duplicates_keep_first">Keep first</string>
+    <string name="filter_all">All</string>
+    <string name="filter_folders">Folders</string>
+    <string name="filter_images">Images</string>
+    <string name="filter_videos">Videos</string>
+    <string name="filter_audio">Audio</string>
+    <string name="filter_documents">Documents</string>
+    <string name="filter_archives">Archives</string>
+    <string name="filter_apps">Apps</string>
+    <string name="search_filter_no_matches">No results of this type</string>
+    <string name="filter_by_type">Filter by type</string>
+    <string name="trash">Trash</string>
+    <string name="trash_empty">Trash is empty</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_empty_all">Empty trash</string>
+    <string name="trash_empty_confirm">Permanently delete everything in the trash?</string>
+    <string name="move_to_trash">Move to trash</string>
 </resources>
