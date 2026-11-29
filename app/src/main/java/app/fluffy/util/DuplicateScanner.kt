@@ -97,6 +97,13 @@ object DuplicateScanner {
         }
     }.getOrNull()
 
+    fun verifyGroup(group: DuplicateGroup, io: SafIo): Boolean {
+        if (group.files.size < 2) return false
+        val hashes = group.files.map { hash(it, io) ?: return false }
+        return hashes.all { it == hashes.first() } &&
+            group.files.all { sizeOf(it, io) == group.size }
+    }
+
     private fun hash(uri: Uri, io: SafIo): String? = runCatching {
         val digest = MessageDigest.getInstance("SHA-256")
         io.openIn(uri).use { input ->

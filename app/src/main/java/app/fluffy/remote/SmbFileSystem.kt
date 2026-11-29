@@ -33,7 +33,9 @@ class SmbFileSystem(private val connection: RemoteConnection) : RemoteFileSystem
         if (shareName.isBlank()) {
             throw RuntimeException("SMB share name is required for connection '${connection.name}'")
         }
-        val config = SmbConfig.builder().withDialects(SMB2Dialect.SMB_2_1).build()
+        val config = SmbConfig.builder().withDialects(
+            SMB2Dialect.SMB_2_1, SMB2Dialect.SMB_3_0, SMB2Dialect.SMB_3_0_2, SMB2Dialect.SMB_3_1_1
+        ).build()
         val smbClient = SMBClient(config)
         val conn = try {
             smbClient.connect(connection.host, connection.port)

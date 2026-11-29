@@ -22,7 +22,7 @@ class SftpFileSystem(
 
     private val jsch = JSch()
     private val identityAdded = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val knownHosts = KnownHostsStore(knownHostsFile, connection.port)
+    private val knownHosts = KnownHostsStore(knownHostsFile)
     private val lock = Any()
     private var session: Session
     private var channel: ChannelSftp
@@ -217,7 +217,10 @@ class SftpFileSystem(
     }
 
     private fun rawDelete(path: String): Boolean {
-        if (channel.stat(path).isDir) {
+        val attrs = channel.lstat(path)
+        if (attrs.isLink) {
+            channel.rm(path)
+        } else if (attrs.isDir) {
             for (entry in rawList(path)) {
                 if (!rawDelete(entry.path)) return false
             }
@@ -244,7 +247,7 @@ class SftpFileSystem(
         return if (parent == "/") "/$child" else "$parent/$child"
     }
 
-    private class KnownHostsStore(private val file: File, private val port: Int) : HostKeyRepository {
+    private class KnownHostsStore(private val file: File) : HostKeyRepository {
 
         private data class StoredKey(val host: String, val type: String, val key: ByteArray)
 
@@ -255,12 +258,16 @@ class SftpFileSystem(
         }
 
         private fun canonicalHost(host: String): String {
-            val bare = if (host.startsWith("[")) {
-                host.removePrefix("[").substringBefore("]")
+            val lower = host.lowercase(Locale.ROOT)
+            return if (lower.startsWith("[")) {
+                val bare = lower.removePrefix("[").substringBefore("]")
+                val storedPort = lower.substringAfter("]", "").removePrefix(":").ifBlank { "22" }
+                "[$bare]:$storedPort"
             } else {
-                host.substringBefore(":")
+                val bare = lower.substringBefore(":")
+                val storedPort = if (lower.contains(":")) lower.substringAfter(":") else "22"
+                "[$bare]:$storedPort"
             }
-            return "[${bare.lowercase(Locale.ROOT)}]:$port"
         }
 
         private fun keyTypeToInt(type: String): Int = when (type) {

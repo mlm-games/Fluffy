@@ -833,15 +833,31 @@ class MainActivity : AppCompatActivity() {
                                         onDeleteSelected = { list ->
                                             lifecycleScope.launch {
                                                 val enabled = settingsRepository.settingsFlow.first().enableTrash
-                                                withContext(Dispatchers.IO) {
+                                                val verified = withContext(Dispatchers.IO) {
+                                                    duplicatesVm.verifiedForDeletion(io)
+                                                }
+                                                if (verified.isEmpty()) {
+                                                    snackbar.show("Files changed since the scan; nothing was deleted")
+                                                    duplicatesVm.rescan()
+                                                    return@launch
+                                                }
+                                                val succeeded = withContext(Dispatchers.IO) {
                                                     if (enabled) {
-                                                        val local = list.filter { it.scheme == "file" }
-                                                        trashManager.trash(local.mapNotNull { it.path?.let(::File) })
-                                                        list.filter { it.scheme != "file" }.forEach { io.deleteTree(it) }
+                                                        val local = verified.filter { it.scheme == "file" }
+                                                        val moved = trashManager.trash(local.mapNotNull { it.path?.let(::File) })
+                                                        val deleted = verified.filter { it.scheme != "file" }
+                                                            .count { io.deleteTree(it) }
+                                                        moved + deleted
                                                     } else {
-                                                        list.forEach { io.deleteTree(it) }
+                                                        verified.count { io.deleteTree(it) }
                                                     }
                                                 }
+                                                if (succeeded == 0) {
+                                                    snackbar.show("Could not remove the selected files")
+                                                } else {
+                                                    duplicatesVm.clearSelection()
+                                                }
+                                                duplicatesVm.clearSelection()
                                                 filesVM.refreshCurrentDir()
                                                 duplicatesVm.rescan()
                                             }

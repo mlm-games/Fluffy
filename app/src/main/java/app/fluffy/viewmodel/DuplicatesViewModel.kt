@@ -65,6 +65,22 @@ class DuplicatesViewModel(
         }
     }
 
+    fun verifiedForDeletion(io: app.fluffy.io.SafIo): List<android.net.Uri> {
+        val state = _state.value
+        val selected = state.selected
+        return state.result?.groups.orEmpty()
+            .filter { group -> group.files.any { it in selected } }
+            .filter { group -> DuplicateScanner.verifyGroup(group, io) }
+            .flatMap { group ->
+                val picked = group.files.filter { it in selected }
+                if (picked.size == group.files.size) picked.drop(1) else picked
+            }
+    }
+
+    fun clearSelection() {
+        _state.update { it.copy(selected = emptySet()) }
+    }
+
     fun keepFirst(group: DuplicateScanner.DuplicateGroup) {
         _state.update { state -> state.copy(selected = state.selected + group.files.drop(1)) }
     }

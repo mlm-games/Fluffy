@@ -177,24 +177,21 @@ class WebDavFileSystem(private val connection: RemoteConnection) : RemoteFileSys
                 } catch (t: Throwable) {
                     closeFailure = t
                 }
-                val joined = try {
-                    uploader.join(UPLOAD_TIMEOUT_MS)
-                    !uploader.isAlive
+                try {
+                    uploader.join()
                 } catch (e: InterruptedException) {
                     Thread.currentThread().interrupt()
-                    false
                 }
                 val error = failure.get()
                 if (error != null) throw RuntimeException("WebDAV upload failed for $path", error)
                 if (closeFailure != null) throw closeFailure
-                if (!joined) throw RuntimeException("WebDAV upload timed out for $path")
             }
         }
     }
 
     override fun mkdir(path: String): Boolean =
         execute(Request.Builder().url(url(path)).method("MKCOL", RequestBody.EMPTY).build())
-            .use { it.code in 200..299 || it.code == 405 }
+            .use { it.code in 200..299 }
 
     override fun delete(path: String): Boolean =
         execute(Request.Builder().url(url(path)).delete().build())
@@ -366,6 +363,5 @@ class WebDavFileSystem(private val connection: RemoteConnection) : RemoteFileSys
         const val PROPFIND_BODY =
             "<?xml version=\"1.0\"?><D:propfind xmlns:D=\"DAV:\"><D:prop><D:resourcetype/><D:getcontentlength/><D:getlastmodified/><D:displayname/></D:prop></D:propfind>"
         const val PIPE_BUFFER_SIZE = 64 * 1024
-        const val UPLOAD_TIMEOUT_MS = 30_000L
     }
 }

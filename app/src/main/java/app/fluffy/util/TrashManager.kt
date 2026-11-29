@@ -28,10 +28,24 @@ class TrashManager(private val storageRoots: () -> List<File>) {
             val container = File(File(root, TRASH_DIR), id)
             if (!container.mkdirs()) continue
             val payload = File(container, canonical.name)
-            if (move(canonical, payload) && runCatching {
-                    File(container, META_NAME).writeText("$origin\n${System.currentTimeMillis()}\n")
-                }.isSuccess) {
-                moved++
+            if (move(canonical, payload)) {
+                if (runCatching {
+                        File(container, META_NAME).writeText(
+                            "$origin\n${System.currentTimeMillis()}\n${canonical.name}\n"
+                        )
+                    }.isSuccess) {
+                    moved++
+                } else {
+                    if (!move(payload, canonical)) {
+                        runCatching {
+                            File(container, META_NAME).writeText(
+                                "$origin\n${System.currentTimeMillis()}\n${canonical.name}\n"
+                            )
+                        }
+                    } else {
+                        runCatching { container.deleteRecursively() }
+                    }
+                }
             } else {
                 runCatching { container.deleteRecursively() }
             }
@@ -50,7 +64,10 @@ class TrashManager(private val storageRoots: () -> List<File>) {
                 if (meta.isNullOrEmpty()) return@forEach
                 val origin = meta[0]
                 val time = meta.getOrNull(1)?.toLongOrNull() ?: 0L
-                val payload = File(container, origin.substringAfterLast('/'))
+                val expectedName = origin.substringAfterLast('/')
+                val storedName = meta.getOrNull(2)?.takeIf { it.isNotBlank() } ?: expectedName
+                if (storedName != expectedName || storedName.contains('/')) return@forEach
+                val payload = File(container, storedName)
                 if (!payload.exists()) return@forEach
                 add(
                     Entry(
