@@ -21,6 +21,7 @@ class SftpFileSystem(
 ) : RemoteFileSystem {
 
     private val jsch = JSch()
+    private val identityAdded = java.util.concurrent.atomic.AtomicBoolean(false)
     private val knownHosts = KnownHostsStore(knownHostsFile, connection.port)
     private val lock = Any()
     private var session: Session
@@ -103,7 +104,16 @@ class SftpFileSystem(
 
     private fun createSession(): Session {
         val s = jsch.getSession(connection.username, connection.host, connection.port)
-        s.setPassword(connection.password.toByteArray(Charsets.UTF_8))
+        val keyPath = connection.privateKeyPath
+        if (keyPath.isNotBlank()) {
+            val key = File(keyPath)
+            require(key.exists()) { "Private key not found: $keyPath" }
+            if (identityAdded.compareAndSet(false, true)) {
+                jsch.addIdentity(key.absolutePath, connection.password.ifBlank { null })
+            }
+        } else {
+            s.setPassword(connection.password.toByteArray(Charsets.UTF_8))
+        }
         s.userInfo = userInfo
         s.setConfig("StrictHostKeyChecking", "ask")
         s.timeout = 15_000
@@ -250,7 +260,7 @@ class SftpFileSystem(
             } else {
                 host.substringBefore(":")
             }
-            return "[$bare]:$port"
+            return "[${bare.lowercase(Locale.ROOT)}]:$port"
         }
 
         private fun keyTypeToInt(type: String): Int = when (type) {

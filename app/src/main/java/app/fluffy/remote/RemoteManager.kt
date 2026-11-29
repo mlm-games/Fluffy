@@ -102,6 +102,44 @@ class RemoteManager(
 
     fun isDirectory(uri: Uri): Boolean = fileSystem(uri).isDirectory(path(uri))
 
+    fun knownHostLine(host: String, port: Int): String? {
+        val bare = host.removePrefix("[").substringBefore("]")
+        val file = File(filesDir, "known_hosts")
+        if (!file.exists()) return null
+        return runCatching {
+            file.readLines().firstOrNull { line ->
+                val parts = line.trim().split(Regex("\\s+"), limit = 3)
+                parts.size >= 3 && parts[0] == "[$bare]:$port"
+            }
+        }.getOrNull()
+    }
+
+    fun hostKeyFingerprint(host: String, port: Int): String? {
+        val bare = host.removePrefix("[").substringBefore("]")
+        val line = knownHostLine(bare, port) ?: return null
+        val key = line.trim().split(Regex("\\s+"), limit = 3).getOrNull(2) ?: return null
+        val bytes = runCatching { android.util.Base64.decode(key, android.util.Base64.DEFAULT) }.getOrNull()
+            ?: return null
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        return digest.joinToString(":") { "%02X".format(it) }
+    }
+
+    fun forgetHost(host: String, port: Int) {
+        val bare = host.removePrefix("[").substringBefore("]")
+        val file = File(filesDir, "known_hosts")
+        if (!file.exists()) return
+        val remaining = runCatching {
+            file.readLines().filterNot { line ->
+                val parts = line.trim().split(Regex("\\s+"), limit = 3)
+                parts.size >= 3 && parts[0] == "[$bare]:$port"
+            }
+        }.getOrDefault(emptyList())
+        file.writeText(remaining.joinToString("\n", postfix = if (remaining.isEmpty()) "" else "\n"))
+        synchronized(cache) {
+            cache.entries.removeIf { it.value.first.contains(host) && it.value.first.contains(port.toString()) }
+        }
+    }
+
     fun close(connectionId: String) {
         synchronized(cache) {
             cache.remove(connectionId)?.second?.let { runCatching { it.close() } }

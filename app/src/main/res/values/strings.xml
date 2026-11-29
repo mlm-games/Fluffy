@@ -193,6 +193,8 @@
     <string name="setting_enable_root_desc">Browse and write to system folders using root shell</string>
     <string name="setting_enable_shizuku">Enable Shizuku</string>
     <string name="setting_enable_shizuku_desc">Use Shizuku for shell commands and APK install</string>
+    <string name="setting_remote_download">Download remote files before opening</string>
+    <string name="setting_remote_download_desc">Stage remote files to local storage before opening them in other apps</string>
     <string name="setting_enable_trash">Enable Trash</string>
     <string name="setting_enable_trash_desc">Move deleted local files to a hidden trash folder instead of deleting them permanently</string>
     <string name="setting_extract_into_subfolder">Extract into subfolder</string>

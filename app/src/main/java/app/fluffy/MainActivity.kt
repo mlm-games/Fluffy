@@ -370,9 +370,27 @@ class MainActivity : AppCompatActivity() {
                             } else {
                                 lifecycleScope.launch {
                                     val display = io.queryDisplayName(action.uri)
+                                    val uri = if (s.remoteDownloadFirst &&
+                                        action.uri.scheme in setOf("sftp", "ftp", "smb", "webdav")
+                                    ) {
+                                        withContext(Dispatchers.IO) {
+                                            val cached = java.io.File(cacheManager.tempFile(
+                                                app.fluffy.cache.CacheManager.Area.Stage,
+                                                "remote_", "_${app.fluffy.helper.sanitizeCacheName(display)}"
+                                            ).absolutePath)
+                                            io.openIn(action.uri).use { input ->
+                                                cached.outputStream().use { output -> input.copyTo(output) }
+                                            }
+                                            androidx.core.content.FileProvider.getUriForFile(
+                                                this@MainActivity,
+                                                "${packageName}.fileprovider",
+                                                cached
+                                            )
+                                        }
+                                    } else action.uri
                                     runCatching {
                                         openContent(
-                                            src = action.uri,
+                                            src = uri,
                                             displayName = display,
                                             preferBuiltInViewers = s.preferBuiltInViewers,
                                             preferMime = s.preferContentResolverMime

@@ -1,8 +1,8 @@
 package app.fluffy.util
 
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 class TrashManager(private val storageRoots: () -> List<File>) {
 
@@ -102,13 +102,14 @@ class TrashManager(private val storageRoots: () -> List<File>) {
     }
 
     private fun move(source: File, destination: File): Boolean {
-        val direct = runCatching {
-            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
-            true
-        }.getOrDefault(false)
-        if (direct) return true
+        if (source.renameTo(destination)) return true
         val copied = if (source.isDirectory) copyDir(source, destination) else
-            runCatching { Files.copy(source.toPath(), destination.toPath()); true }.getOrDefault(false)
+            runCatching {
+                FileInputStream(source).use { input ->
+                    FileOutputStream(destination).use { output -> input.copyTo(output) }
+                }
+                true
+            }.getOrDefault(false)
         if (copied) source.deleteRecursively()
         return copied
     }
@@ -116,10 +117,15 @@ class TrashManager(private val storageRoots: () -> List<File>) {
     private fun copyDir(source: File, destination: File): Boolean {
         if (!destination.mkdirs()) return false
         source.listFiles()?.forEach { child ->
-            if (Files.isSymbolicLink(child.toPath())) return@forEach
+            if (child.isSymlink()) return@forEach
             val target = File(destination, child.name)
             val ok = if (child.isDirectory) copyDir(child, target) else
-                runCatching { Files.copy(child.toPath(), target.toPath()); true }.getOrDefault(false)
+                runCatching {
+                    FileInputStream(child).use { input ->
+                        FileOutputStream(target).use { output -> input.copyTo(output) }
+                    }
+                    true
+                }.getOrDefault(false)
             if (!ok) return false
         }
         return true

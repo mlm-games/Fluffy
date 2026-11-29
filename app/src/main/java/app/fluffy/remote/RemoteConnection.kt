@@ -39,5 +39,6 @@ data class RemoteConnection(
     val share: String = "",
     val domain: String = "",
     val startPath: String = "/",
-    val https: Boolean = false
+    val https: Boolean = false,
+    val privateKeyPath: String = ""
 )

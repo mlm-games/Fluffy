@@ -192,6 +192,15 @@ data class AppSettings(
     val enableShizuku: Boolean = false,
 
     @Setting(
+        titleKey = FluffySettingsKeys.SETTING_REMOTE_DOWNLOAD,
+        descriptionKey = FluffySettingsKeys.SETTING_REMOTE_DOWNLOAD_DESCRIPTION,
+        category = General::class,
+        type = Toggle::class,
+        key = "remote_download_first"
+    )
+    val remoteDownloadFirst: Boolean = true,
+
+    @Setting(
         titleKey = FluffySettingsKeys.SETTING_ENABLE_TRASH,
         descriptionKey = FluffySettingsKeys.SETTING_ENABLE_TRASH_DESCRIPTION,
         category = System::class,

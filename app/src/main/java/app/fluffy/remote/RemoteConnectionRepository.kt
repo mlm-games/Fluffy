@@ -25,7 +25,8 @@ private data class StoredConnection(
     val share: String,
     val domain: String,
     val startPath: String,
-    val https: Boolean
+    val https: Boolean,
+    val privateKeyPath: String = ""
 )
 
 class RemoteConnectionRepository(private val context: Context) {
@@ -78,7 +79,8 @@ class RemoteConnectionRepository(private val context: Context) {
             share = share,
             domain = domain,
             startPath = if (path.startsWith("/")) path else "/$path",
-            https = https
+            https = https,
+            privateKeyPath = privateKeyPath
         )
     }
 
@@ -95,7 +97,8 @@ class RemoteConnectionRepository(private val context: Context) {
             share = share.trim(),
             domain = domain.trim(),
             startPath = if (path.startsWith("/")) path else "/$path",
-            https = https
+            https = https,
+            privateKeyPath = privateKeyPath.trim()
         )
     }
 

@@ -167,7 +167,7 @@ suspend fun Context.exportForOpenWith(src: Uri, displayName: String): Uri = with
             val f = File(requireNotNull(src.path))
             FileProvider.getUriForFile(this@exportForOpenWith, "$packageName.fileprovider", f)
         }
-        "root", "shizuku" -> {
+        "root", "shizuku", "sftp", "ftp", "smb", "webdav" -> {
             val safe = sanitizeCacheName(displayName)
             val out = AppUtilsHelper.cache.tempFile(
                 CacheManager.Area.Previews, "export_", "_$safe"

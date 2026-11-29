@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -20,8 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -59,9 +69,23 @@ fun ConnectionsScreen(
 ) {
     val connections by viewModel.connections.collectAsState()
     val form by viewModel.form.collectAsState()
+    val generated = viewModel.generatedPublicKey
+    val keyMessage = viewModel.keyMessage
     var editing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var pendingSave by remember { mutableStateOf<String?>(null) }
+    val saveKeyLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val text = pendingSave
+        pendingSave = null
+        if (uri != null && text != null) {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+        }
+    }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.primaryContainer
@@ -130,6 +154,22 @@ fun ConnectionsScreen(
                             label = stringResource(R.string.password_plain),
                             password = true
                         )
+                        if (form.protocol == RemoteProtocol.SFTP) {
+                            ConnectionField(
+                                value = form.privateKeyPath,
+                                onValueChange = { viewModel.update(privateKeyPath = it) },
+                                label = "Private key path"
+                            )
+                            Button(
+                                onClick = { viewModel.generateKey(context.filesDir) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            ) {
+                                Icon(Icons.Default.VpnKey, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Generate key pair")
+                            }
+                            keyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
                         ConnectionField(
                             value = form.share,
                             onValueChange = { viewModel.update(share = it) },
@@ -181,6 +221,60 @@ fun ConnectionsScreen(
                             }
                         }
 
+                        val cleartext = form.protocol == RemoteProtocol.FTP ||
+                            (form.protocol == RemoteProtocol.WEBDAV && !form.https)
+                        if (cleartext) {
+                            Card(Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Unencrypted connection. Credentials and files can be intercepted.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Checkbox(
+                                        checked = form.cleartextConfirmed,
+                                        onCheckedChange = { viewModel.update(cleartextConfirmed = it) }
+                                    )
+                                }
+                            }
+                        }
+
+                        generated?.let { key ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = "Public key (add to server)",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        text = key.publicKey,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 4,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(onClick = {
+                                            clipboard.setText(AnnotatedString(key.publicKey))
+                                        }) {
+                                            Icon(Icons.Default.ContentCopy, null)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("Copy")
+                                        }
+                                        TextButton(onClick = {
+                                            pendingSave = key.publicKey
+                                            saveKeyLauncher.launch(key.publicKeyFile.name)
+                                        }) {
+                                            Icon(Icons.Default.Save, null)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("Save")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -251,6 +345,20 @@ fun ConnectionsScreen(
                                 modifier = Modifier.heightIn(min = 56.dp)
                             ) {
                                 Text(stringResource(R.string.edit))
+                            }
+                            if (connection.protocol == RemoteProtocol.SFTP) {
+                                val fingerprint = viewModel.remote.hostKeyFingerprint(connection.host, connection.port)
+                                if (fingerprint != null) {
+                                    Text(
+                                        text = "Host key: $fingerprint",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    TextButton(onClick = {
+                                        viewModel.remote.forgetHost(connection.host, connection.port)
+                                    }) { Text("Forget key") }
+                                }
                             }
                             TextButton(
                                 onClick = { viewModel.remove(connection.id) },

@@ -20,6 +20,8 @@ object FluffySettingsKeys {
     const val SETTING_ENABLE_ROOT = "fluffy.settings.setting_enable_root"
     const val SETTING_ENABLE_SHIZUKU = "fluffy.settings.setting_enable_shizuku"
     const val SETTING_ENABLE_TRASH = "fluffy.settings.setting_enable_trash"
+    const val SETTING_REMOTE_DOWNLOAD = "fluffy.settings.setting_remote_download"
+    const val SETTING_REMOTE_DOWNLOAD_DESCRIPTION = "fluffy.settings.setting_remote_download_desc"
     const val SETTING_EXTRACT_INTO_SUBFOLDER = "fluffy.settings.setting_extract_into_subfolder"
     const val SETTING_OLED_BLACK = "fluffy.settings.setting_oled_black"
     const val SETTING_PREFER_BUILTIN_VIEWERS = "fluffy.settings.setting_prefer_builtin_viewers"
