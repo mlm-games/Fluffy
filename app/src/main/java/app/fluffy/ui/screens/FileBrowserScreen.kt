@@ -226,6 +226,7 @@ fun FileBrowserScreen(
     onShowQuickAccess: () -> Unit = {},
     onCreateFolder: (String) -> Unit = {},
     onCreateFile: (String) -> Unit = {},
+    onCreatedItemHandled: () -> Unit = {},
     showFileCount: Boolean = true,
     showStorageInfo: Boolean = true,
     viewMode: Int = 0,
@@ -895,6 +896,20 @@ fun FileBrowserScreen(
         var scrollMemory by rememberSaveable { mutableStateOf(emptyMap<String, Int>()) }
         val listState = remember(scrollKey) { LazyListState(scrollMemory[scrollKey] ?: 0) }
         val gridState = remember(scrollKey) { LazyGridState(scrollMemory[scrollKey] ?: 0) }
+        val createdKey = state.createdItemKey
+        LaunchedEffect(createdKey, isFileSystemDir, isGrid, fileRows, shellRows, docRows) {
+            if (createdKey == null) return@LaunchedEffect
+            val rows = when {
+                isFileSystemDir -> fileRows.map { it.absolutePath }
+                isShellDir -> shellRows.map { it.uri.toString() }
+                else -> docRows.map { it.uri.toString() }
+            }
+            val index = rows.indexOfFirst { it == createdKey }
+            if (index >= 0) {
+                if (isGrid) gridState.animateScrollToItem(index) else listState.animateScrollToItem(index)
+                onCreatedItemHandled()
+            }
+        }
         DisposableEffect(scrollKey) {
             onDispose {
                 val index = if (isGrid) gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex

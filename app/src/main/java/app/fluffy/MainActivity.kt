@@ -638,6 +638,8 @@ class MainActivity : AppCompatActivity() {
                                             }
                                         },
 
+                                        onCreatedItemHandled = { filesVM.clearCreatedItem() },
+
                                         onOpenFile = { file -> filesVM.openFile(file) },
 
                                         onQuickAccessClick = { item ->

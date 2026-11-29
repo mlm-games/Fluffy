@@ -58,6 +58,7 @@ data class FileBrowserState(
     val error: String? = null,
     val canAccessFileSystem: Boolean = false,
     val pendingAction: PendingAction = PendingAction.None,
+    val createdItemKey: String? = null,
     val selectedItems: MutableList<Uri> = mutableStateListOf(),
     val isPickerMode: Boolean = false,
     val pickerMimeType: String? = null
@@ -460,6 +461,7 @@ class FileBrowserViewModel(
     fun showQuickAccess() {
         updatePermissionFlag()
         _state.value = _state.value.copy(
+            createdItemKey = null,
             currentLocation = BrowseLocation.QuickAccess,
             currentDir = null,
             currentFile = null,
@@ -483,6 +485,7 @@ class FileBrowserViewModel(
             val items = withContext(Dispatchers.IO) { loadFileSystemItems(file) }
             _state.value.selectedItems.clear()
             _state.value = _state.value.copy(
+                createdItemKey = null,
                 currentLocation = location,
                 currentFile = file,
                 currentDir = null,
@@ -517,6 +520,7 @@ class FileBrowserViewModel(
             }
             _state.value.selectedItems.clear()
             _state.value = st.copy(
+                createdItemKey = null,
                 currentLocation = location,
                 currentDir = uri,
                 stack = listOf(BrowseLocation.QuickAccess, location),
@@ -558,6 +562,7 @@ class FileBrowserViewModel(
                 }
                 _state.value.selectedItems.clear()
                 _state.value = st.copy(
+                    createdItemKey = null,
                     currentLocation = BrowseLocation.SAF(uri),
                     currentDir = uri,
                     stack = newStack,
@@ -573,6 +578,7 @@ class FileBrowserViewModel(
                 }
                 _state.value.selectedItems.clear()
                 _state.value = st.copy(
+                    createdItemKey = null,
                     currentLocation = BrowseLocation.SAF(uri),
                     currentDir = uri,
                     stack = newStack,
@@ -751,6 +757,10 @@ class FileBrowserViewModel(
         _state.value = _state.value.copy(pendingAction = PendingAction.None)
     }
 
+    fun clearCreatedItem() {
+        _state.update { if (it.createdItemKey == null) it else it.copy(createdItemKey = null) }
+    }
+
     fun toggleSelection(uri: Uri) {
         val list = _state.value.selectedItems
         if (list.contains(uri)) list.remove(uri) else list.add(uri)
@@ -789,6 +799,7 @@ class FileBrowserViewModel(
                             if (!f.mkdirs()) throw java.io.IOException(getString(R.string.mkdir_failed))
                             f
                         }
+                        _state.update { it.copy(createdItemKey = newFolder.absolutePath) }
                         refresh()
                     } catch (e: Exception) {
                         snackbarManager.show(cannotCreate(R.string.cannot_create_folder, e))
@@ -797,7 +808,8 @@ class FileBrowserViewModel(
                 is BrowseLocation.SAF -> {
                     st.currentDir?.let { parent ->
                         try {
-                            withContext(Dispatchers.IO) { io.createDir(parent, name) }
+                            val child = withContext(Dispatchers.IO) { io.createDir(parent, name) }
+                            _state.update { it.copy(createdItemKey = child.toString()) }
                             refresh()
                         } catch (e: Exception) {
                             snackbarManager.show(cannotCreate(R.string.cannot_create_folder, e))
@@ -816,11 +828,13 @@ class FileBrowserViewModel(
             when (val location = st.currentLocation) {
                 is BrowseLocation.FileSystem -> {
                     try {
-                        withContext(Dispatchers.IO) {
-                            val newFile = File(location.file, name)
-                            if (newFile.exists()) throw IllegalStateException(getString(R.string.already_exists))
-                            if (!newFile.createNewFile()) throw java.io.IOException(getString(R.string.create_failed))
+                        val newFile = withContext(Dispatchers.IO) {
+                            val f = File(location.file, name)
+                            if (f.exists()) throw IllegalStateException(getString(R.string.already_exists))
+                            if (!f.createNewFile()) throw java.io.IOException(getString(R.string.create_failed))
+                            f
                         }
+                        _state.update { it.copy(createdItemKey = newFile.absolutePath) }
                         refresh()
                     } catch (e: Exception) {
                         snackbarManager.show(cannotCreate(R.string.cannot_create_file, e))
@@ -829,7 +843,8 @@ class FileBrowserViewModel(
                 is BrowseLocation.SAF -> {
                     st.currentDir?.let { parent ->
                         try {
-                            withContext(Dispatchers.IO) { io.createFile(parent, name) }
+                            val child = withContext(Dispatchers.IO) { io.createFile(parent, name) }
+                            _state.update { it.copy(createdItemKey = child.toString()) }
                             refresh()
                         } catch (e: Exception) {
                             snackbarManager.show(cannotCreate(R.string.cannot_create_file, e))
@@ -848,20 +863,22 @@ class FileBrowserViewModel(
             when (val location = st.currentLocation) {
                 is BrowseLocation.FileSystem -> {
                     try {
-                        withContext(Dispatchers.IO) {
-                            val newFile = File(location.file, name)
-                            if (newFile.exists()) throw IllegalStateException(getString(R.string.already_exists))
+                        val newFile = withContext(Dispatchers.IO) {
+                            val f = File(location.file, name)
+                            if (f.exists()) throw IllegalStateException(getString(R.string.already_exists))
                             val tmp = File.createTempFile(".fluffy_", ".tmp", location.file)
                             try {
                                 tmp.writeText(content)
-                                if (!tmp.renameTo(newFile)) {
-                                    if (!newFile.createNewFile()) throw java.io.IOException(getString(R.string.create_failed))
-                                    newFile.writeText(content)
+                                if (!tmp.renameTo(f)) {
+                                    if (!f.createNewFile()) throw java.io.IOException(getString(R.string.create_failed))
+                                    f.writeText(content)
                                 }
                             } finally {
                                 runCatching { if (tmp.exists()) tmp.delete() }
                             }
+                            f
                         }
+                        _state.update { it.copy(createdItemKey = newFile.absolutePath) }
                         refresh()
                     } catch (e: Exception) {
                         snackbarManager.show(cannotCreate(R.string.cannot_create_file, e))
@@ -870,10 +887,12 @@ class FileBrowserViewModel(
                 is BrowseLocation.SAF -> {
                     st.currentDir?.let { parent ->
                         try {
-                            withContext(Dispatchers.IO) {
-                                val uri = io.createFile(parent, name)
-                                io.writeText(uri, content)
+                            val uri = withContext(Dispatchers.IO) {
+                                val created = io.createFile(parent, name)
+                                io.writeText(created, content)
+                                created
                             }
+                            _state.update { it.copy(createdItemKey = uri.toString()) }
                             refresh()
                         } catch (e: Exception) {
                             snackbarManager.show(cannotCreate(R.string.cannot_create_file, e))
