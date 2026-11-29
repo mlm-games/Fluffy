@@ -609,11 +609,16 @@ class MainActivity : AppCompatActivity() {
                                                 val touchesShell = list.any { it.scheme == "root" || it.scheme == "shizuku" }
                                                 val proceed: () -> Unit = {
                                                     lifecycleScope.launch {
+                                                        var failed = 0
                                                         list.forEach {
-                                                            io.deleteTree(it)
+                                                            val ok = runCatching { io.deleteTree(it) }.getOrDefault(false)
+                                                            if (!ok) failed++
                                                             DirectoryCounter.invalidateParent(it)
                                                         }
                                                         filesVM.refreshCurrentDir()
+                                                        if (failed > 0) {
+                                                            snackbar.show(getString(R.string.delete_failed_n, failed))
+                                                        }
                                                     }
                                                 }
                                                 if (ss.warnBeforeShellWrites && touchesShell) {

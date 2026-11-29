@@ -40,6 +40,7 @@
     <string name="delete">Delete</string>
     <string name="delete_confirm">Delete %1$s?</string>
     <string name="delete_failed">Couldn\'t delete the file</string>
+    <string name="delete_failed_n">Couldn\'t delete %1$d item(s). Check the storage permission.</string>
     <string name="error">Error</string>
     <string name="zip_password">Password (optional)</string>
     <string name="zip_encryption_hint">Archives are encrypted with AES-256.</string>

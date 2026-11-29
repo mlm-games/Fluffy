@@ -59,7 +59,9 @@ class StorageAccessPolicy(
             permissions += Manifest.permission.READ_EXTERNAL_STORAGE
         }
 
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+        // Android 10 still runs in legacy storage mode (requestLegacyExternalStorage),
+        // so writing/deleting through java.io.File needs WRITE_EXTERNAL_STORAGE there too.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
             if (
                 ContextCompat.checkSelfPermission(
                     context,
