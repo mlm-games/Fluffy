@@ -1,3 +1,9 @@
+## v4.7.0
+
+- Fix silent delete failure on Android 10 and install APKs on tap
+- STP/WebDav etc connections support, and a move-to-trash option
+
+
 ## v4.6.3
 
 - text viewer theme fix
