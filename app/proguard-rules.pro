@@ -34,3 +34,6 @@
 -keep class app.fluffy.work.** { *; }
 -keepnames class app.fluffy.work.**
 -keep class app.fluffy.provider.LocalDocumentsProvider { *; }
+
+-dontwarn javax.el.**
+-dontwarn org.ietf.jgss.**
