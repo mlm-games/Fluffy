@@ -72,6 +72,7 @@ import app.fluffy.ui.screens.AnimatedListCard
 import app.fluffy.ui.theme.LocalIsDarkTheme
 import app.fluffy.ui.util.PdfDarkMode
 import app.fluffy.util.AppLog
+import app.fluffy.ui.viewers.installApk
 import app.fluffy.util.UiFormat.formatDate
 import app.fluffy.util.UiFormat.formatSize
 import coil3.compose.AsyncImage
@@ -303,6 +304,7 @@ fun FileListRow(
                             when {
                                 model.isDir -> onOpenDir(model.uri)
                                 hasSelection -> onToggleSelect(!selected)
+                                model.isApk -> ctx.openApkInstaller(model.uri)
                                 model.isArchive -> onOpenArchive(model.uri)
                                 else -> onOpenContent(model.uri, model.name)
                             }
@@ -423,6 +425,7 @@ fun FileGridItem(
                         when {
                             model.isDir -> onOpenDir(model.uri)
                             hasSelection -> onToggleSelect(!selected)
+                            model.isApk -> ctx.openApkInstaller(model.uri)
                             model.isArchive -> onOpenArchive(model.uri)
                             else -> onOpenContent(model.uri, model.name)
                         }
@@ -589,5 +592,13 @@ object DirectoryCounter : KoinComponent {
                 invalidate("${uri.scheme}://$parentPath".toUri())
             }
         }
+    }
+}
+
+/** Tapping an .apk asks to install it; contents can still be browsed via the extract/open-with actions. */
+private fun Context.openApkInstaller(uri: Uri) {
+    runCatching { installApk(uri, null) }.onFailure {
+        android.widget.Toast.makeText(this, it.message ?: getString(R.string.no_installer_found),
+            android.widget.Toast.LENGTH_SHORT).show()
     }
 }
