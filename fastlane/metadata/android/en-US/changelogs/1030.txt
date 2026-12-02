@@ -1,0 +1,1 @@
+- Add Pdf color mode setting option (#75)

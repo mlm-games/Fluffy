@@ -1,3 +1,8 @@
+## v4.7.2
+
+- Add Pdf color mode setting option (#75)
+
+
 ## v4.7.1
 
 - Fix silent delete failure on Android 10 and install APKs on tap
