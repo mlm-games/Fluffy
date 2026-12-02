@@ -12,6 +12,7 @@ import io.github.mlmgames.settings.core.types.Button
 import io.github.mlmgames.settings.core.types.Dropdown
 import io.github.mlmgames.settings.core.types.Slider
 import io.github.mlmgames.settings.core.types.Toggle
+import app.fluffy.ui.util.PdfColorMode
 
 @SchemaVersion(1)
 data class AppSettings(
@@ -159,6 +160,9 @@ data class AppSettings(
 
     @Persisted(key = "editor_syntax")
     val editorSyntax: Boolean = true,
+
+    @Persisted(key = "pdf_color_mode")
+    val pdfColorMode: PdfColorMode = PdfColorMode.SEPIA,
 
     @Persisted(key = "zip_split_enabled")
     val zipSplitEnabled: Boolean = false,

@@ -366,4 +366,9 @@
     <string name="remount_message">Ce fichier se trouve sur la partition en lecture seule %1$s. Fluffy doit la remonter en lecture-écriture pour continuer. La modification persiste jusqu’au redémarrage de l’appareil.</string>
     <string name="remount_dont_ask">Ne plus demander</string>
     <string name="remount_action">Remonter</string>
+
+    <string name="pdf_color_mode">Couleurs PDF</string>
+    <string name="pdf_color_mode_light">Clair (sans filtre)</string>
+    <string name="pdf_color_mode_sepia">Sombre sépia</string>
+    <string name="pdf_color_mode_color">Conserver les couleurs</string>
 </resources>

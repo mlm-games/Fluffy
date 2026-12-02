@@ -425,4 +425,9 @@
     <string name="remote_start_path">Start path</string>
     <string name="remote_https">HTTPS</string>
     <string name="remote_invalid">Check the name, host and port</string>
+
+    <string name="pdf_color_mode">PDF colors</string>
+    <string name="pdf_color_mode_light">Light (no filter)</string>
+    <string name="pdf_color_mode_sepia">Sepia dark</string>
+    <string name="pdf_color_mode_color">Keep colors</string>
 </resources>

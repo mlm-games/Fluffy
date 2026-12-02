@@ -369,4 +369,9 @@
     <string name="remount_message">Ten plik znajduje się na partycji tylko do odczytu %1$s. Fluffy musi zamontować ją ponownie z dostępem do zapisu. Zmiana obowiązuje do restartu urządzenia.</string>
     <string name="remount_dont_ask">Nie pytaj ponownie</string>
     <string name="remount_action">Zamontuj ponownie</string>
+
+    <string name="pdf_color_mode">Kolory PDF</string>
+    <string name="pdf_color_mode_light">Jasny (bez filtra)</string>
+    <string name="pdf_color_mode_sepia">Ciemny sepia</string>
+    <string name="pdf_color_mode_color">Zachowaj kolory</string>
 </resources>

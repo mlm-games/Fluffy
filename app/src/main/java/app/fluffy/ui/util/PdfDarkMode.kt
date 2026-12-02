@@ -15,4 +15,13 @@ object PdfDarkMode {
             0f, 0f, 0f, 1f, 0f
         )
     )
+
+    val colorPreservingMatrix: ColorMatrix = ColorMatrix(
+        floatArrayOf(
+            0.402f, -1.174f, -0.228f, 0f, 255f,
+            -0.598f, -0.174f, -0.228f, 0f, 255f,
+            -0.598f, -1.174f, 0.772f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
 }

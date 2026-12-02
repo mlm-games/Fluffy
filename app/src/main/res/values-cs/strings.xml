@@ -369,4 +369,9 @@
     <string name="remount_message">Tento soubor je na oddílu pouze pro čtení %1$s. Fluffy jej musí znovu připojit pro zápis. Změna trvá až do restartu zařízení.</string>
     <string name="remount_dont_ask">Neptat se znovu</string>
     <string name="remount_action">Znovu připojit</string>
+
+    <string name="pdf_color_mode">Barvy PDF</string>
+    <string name="pdf_color_mode_light">Světlé (bez filtru)</string>
+    <string name="pdf_color_mode_sepia">Tmavé sépiové</string>
+    <string name="pdf_color_mode_color">Zachovat barvy</string>
 </resources>

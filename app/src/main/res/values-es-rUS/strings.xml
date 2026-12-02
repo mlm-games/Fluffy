@@ -366,4 +366,9 @@
     <string name="remount_message">Este archivo está en la partición de solo lectura %1$s. Fluffy necesita volver a montarla con lectura y escritura para continuar. El cambio dura hasta que se reinicie el dispositivo.</string>
     <string name="remount_dont_ask">No volver a preguntar</string>
     <string name="remount_action">Volver a montar</string>
+
+    <string name="pdf_color_mode">Colores PDF</string>
+    <string name="pdf_color_mode_light">Claro (sin filtro)</string>
+    <string name="pdf_color_mode_sepia">Oscuro sepia</string>
+    <string name="pdf_color_mode_color">Conservar colores</string>
 </resources>

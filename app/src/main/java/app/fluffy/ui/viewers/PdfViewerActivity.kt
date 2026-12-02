@@ -34,11 +34,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,7 +92,8 @@ import app.fluffy.data.repository.SettingsRepository
 import app.fluffy.helper.AppUtilsHelper
 import app.fluffy.ui.theme.AppTheme
 import app.fluffy.ui.theme.appIsDarkTheme
-import app.fluffy.ui.util.PdfDarkMode
+import app.fluffy.ui.util.PdfColorMatrix
+import app.fluffy.ui.util.PdfColorMode
 import app.fluffy.util.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -123,10 +128,14 @@ class PdfViewerActivity : ComponentActivity(), KoinComponent {
 
         setContent {
             val s = settings.settingsFlow.collectAsState(initial = AppSettings()).value
+            val coroutineScope = rememberCoroutineScope()
             AppTheme(settings = s) {
                 FullscreenPdfViewer(
                     uri = inputUri,
                     appSettings = s,
+                    onColorModeChange = { mode ->
+                        coroutineScope.launch { settings.updateSettings { it.copy(pdfColorMode = mode) } }
+                    },
                     onClose = { finish() }
                 )
             }
@@ -272,7 +281,8 @@ private fun PdfPageImage(
     viewportW: Int,
     viewportH: Int,
     scaleForQuality: Float,
-    darkModeEnabled: Boolean,
+    colorMode: PdfColorMode,
+    darkModeActive: Boolean,
     modifier: Modifier = Modifier
 ) {
     var bmp by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
@@ -295,7 +305,13 @@ private fun PdfPageImage(
             }
     }
 
-    val darkModeMatrix = remember { PdfDarkMode.colorMatrix }
+    val colorFilter = remember(colorMode, darkModeActive) {
+        if (darkModeActive) {
+            PdfColorMatrix.forMode(colorMode)?.let { ColorFilter.colorMatrix(it) }
+        } else {
+            null
+        }
+    }
 
     bmp?.let {
         Image(
@@ -303,7 +319,7 @@ private fun PdfPageImage(
             contentDescription = null,
             modifier = modifier,
             contentScale = ContentScale.Fit,
-            colorFilter = if (darkModeEnabled) ColorFilter.colorMatrix(darkModeMatrix) else null
+            colorFilter = colorFilter
         )
     }
 }
@@ -314,6 +330,7 @@ private fun PdfPageImage(
 private fun FullscreenPdfViewer(
     uri: Uri,
     appSettings: AppSettings,
+    onColorModeChange: (PdfColorMode) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -383,6 +400,8 @@ private fun FullscreenPdfViewer(
 
     val initialDarkMode = appIsDarkTheme(appSettings)
     var pdfDarkMode by remember { mutableStateOf(initialDarkMode) }
+    var colorMenuOpen by remember { mutableStateOf(false) }
+    val colorMode = appSettings.pdfColorMode
 
     AppTheme(settings = appSettings, darkTheme = pdfDarkMode) {
     Scaffold(
@@ -408,6 +427,32 @@ private fun FullscreenPdfViewer(
                                 imageVector = if (pdfDarkMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                                 contentDescription = if (pdfDarkMode) stringResource(R.string.switch_to_light) else stringResource(R.string.switch_to_dark)
                             )
+                        }
+                        Box {
+                            IconButton(onClick = { colorMenuOpen = true }) {
+                                Icon(Icons.Outlined.Palette, contentDescription = stringResource(R.string.pdf_color_mode))
+                            }
+                            DropdownMenu(
+                                expanded = colorMenuOpen,
+                                onDismissRequest = { colorMenuOpen = false }
+                            ) {
+                                listOf(
+                                    PdfColorMode.LIGHT to R.string.pdf_color_mode_light,
+                                    PdfColorMode.SEPIA to R.string.pdf_color_mode_sepia,
+                                    PdfColorMode.COLOR_PRESERVING to R.string.pdf_color_mode_color
+                                ).forEach { (mode, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(label)) },
+                                        trailingIcon = {
+                                            if (mode == colorMode) Icon(Icons.Filled.Check, contentDescription = null)
+                                        },
+                                        onClick = {
+                                            colorMenuOpen = false
+                                            onColorModeChange(mode)
+                                        }
+                                    )
+                                }
+                            }
                         }
                         ViewerActionBar(uri = uri, onDeleted = onClose)
                     }
@@ -597,7 +642,8 @@ private fun FullscreenPdfViewer(
                             viewportW = vw,
                             viewportH = vh,
                             scaleForQuality = scaleAnim.value,
-                            darkModeEnabled = pdfDarkMode,
+                            colorMode = colorMode,
+                            darkModeActive = pdfDarkMode,
                             modifier = Modifier.fillMaxSize()
                         )
                     }

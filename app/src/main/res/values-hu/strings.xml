@@ -363,4 +363,9 @@
     <string name="remount_message">Ez a fájl az írásvédett %1$s partíción van. A Fluffynek írhatóként újra kell hátolnia a folytatáshoz. A változás az eszköz újraindításáig tart.</string>
     <string name="remount_dont_ask">Ne kérdezd újra</string>
     <string name="remount_action">Újrahátolás</string>
+
+    <string name="pdf_color_mode">PDF színek</string>
+    <string name="pdf_color_mode_light">Világos (szűrő nélkül)</string>
+    <string name="pdf_color_mode_sepia">Szepia sötét</string>
+    <string name="pdf_color_mode_color">Színek megőrzése</string>
 </resources>

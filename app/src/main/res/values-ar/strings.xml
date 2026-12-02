@@ -375,4 +375,9 @@
     <string name="remount_message">هذا الملف موجود على القسم للقراءة فقط %1$s. يحتاج Fluffy إلى إعادة تركيبته للقراءة والكتابة للمتابعة. يستمر التغيير حتى إعادة تشغيل الجهاز.</string>
     <string name="remount_dont_ask">لا تسأل مرة أخرى</string>
     <string name="remount_action">إعادة التركيب</string>
+
+    <string name="pdf_color_mode">ألوان PDF</string>
+    <string name="pdf_color_mode_light">فاتح (بدون مرشح)</string>
+    <string name="pdf_color_mode_sepia">داكن سيبيا</string>
+    <string name="pdf_color_mode_color">الحفاظ على الألوان</string>
 </resources>
