@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">Älä kysy uudelleen</string>
     <string name="remount_action">Asenna uudelleen</string>
 
-    <string name="pdf_color_mode">PDF-värit</string>
-    <string name="pdf_color_mode_light">Vaalea (ei suodatinta)</string>
-    <string name="pdf_color_mode_sepia">Sepian tumma</string>
     <string name="pdf_color_mode_color">Säilytä värit</string>
 </resources>

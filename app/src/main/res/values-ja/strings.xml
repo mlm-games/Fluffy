@@ -361,8 +361,5 @@
     <string name="remount_dont_ask">次回から表示しない</string>
     <string name="remount_action">再マウント</string>
 
-    <string name="pdf_color_mode">PDFの色</string>
-    <string name="pdf_color_mode_light">明るい（フィルターなし）</string>
-    <string name="pdf_color_mode_sepia">セピア暗い</string>
     <string name="pdf_color_mode_color">色を保持</string>
 </resources>

@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">Tekrar sorma</string>
     <string name="remount_action">Yeniden bağla</string>
 
-    <string name="pdf_color_mode">PDF renkleri</string>
-    <string name="pdf_color_mode_light">Açık (filtresiz)</string>
-    <string name="pdf_color_mode_sepia">Sepya koyu</string>
     <string name="pdf_color_mode_color">Renkleri koru</string>
 </resources>

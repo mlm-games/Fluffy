@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">دیگر نپرس</string>
     <string name="remount_action">دوباره سوار کردن</string>
 
-    <string name="pdf_color_mode">رنگ‌های PDF</string>
-    <string name="pdf_color_mode_light">روشن (بدون فیلتر)</string>
-    <string name="pdf_color_mode_sepia">تیره سپیا</string>
     <string name="pdf_color_mode_color">حفظ رنگ‌ها</string>
 </resources>

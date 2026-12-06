@@ -361,8 +361,5 @@
     <string name="remount_dont_ask">Không hỏi lại</string>
     <string name="remount_action">Gắn lại</string>
 
-    <string name="pdf_color_mode">Màu PDF</string>
-    <string name="pdf_color_mode_light">Sáng (không bộ lọc)</string>
-    <string name="pdf_color_mode_sepia">Tối sepia</string>
     <string name="pdf_color_mode_color">Giữ màu</string>
 </resources>

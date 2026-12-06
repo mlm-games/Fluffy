@@ -376,8 +376,5 @@
     <string name="remount_dont_ask">لا تسأل مرة أخرى</string>
     <string name="remount_action">إعادة التركيب</string>
 
-    <string name="pdf_color_mode">ألوان PDF</string>
-    <string name="pdf_color_mode_light">فاتح (بدون مرشح)</string>
-    <string name="pdf_color_mode_sepia">داكن سيبيا</string>
     <string name="pdf_color_mode_color">الحفاظ على الألوان</string>
 </resources>

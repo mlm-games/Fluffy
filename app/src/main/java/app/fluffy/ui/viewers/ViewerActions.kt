@@ -3,11 +3,13 @@ package app.fluffy.ui.viewers
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -40,6 +42,8 @@ import org.koin.compose.koinInject
 fun ViewerActionBar(
     uri: Uri,
     onDeleted: () -> Unit,
+    keepColors: Boolean = false,
+    onKeepColorsChange: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
     iconTint: Color = LocalContentColor.current,
 ) {
@@ -71,6 +75,17 @@ fun ViewerActionBar(
                     showInfo = true
                 }
             )
+            onKeepColorsChange?.let { onChange ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.pdf_color_mode_color)) },
+                    leadingIcon = { Icon(Icons.Outlined.Palette, contentDescription = null) },
+                    trailingIcon = { if (keepColors) Icon(Icons.Filled.Check, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onChange(!keepColors)
+                    }
+                )
+            }
             if (isApk) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.install)) },

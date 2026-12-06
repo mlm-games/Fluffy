@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">Niet opnieuw vragen</string>
     <string name="remount_action">Opnieuw koppelen</string>
 
-    <string name="pdf_color_mode">PDF-kleuren</string>
-    <string name="pdf_color_mode_light">Licht (geen filter)</string>
-    <string name="pdf_color_mode_sepia">Sepia donker</string>
     <string name="pdf_color_mode_color">Kleuren behouden</string>
 </resources>

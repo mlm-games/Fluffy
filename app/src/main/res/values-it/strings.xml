@@ -367,8 +367,5 @@
     <string name="remount_dont_ask">Non chiedere ancora</string>
     <string name="remount_action">Rimonta</string>
 
-    <string name="pdf_color_mode">Colori PDF</string>
-    <string name="pdf_color_mode_light">Chiaro (senza filtro)</string>
-    <string name="pdf_color_mode_sepia">Scuro seppia</string>
     <string name="pdf_color_mode_color">Mantieni i colori</string>
 </resources>

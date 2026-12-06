@@ -370,8 +370,5 @@
     <string name="remount_dont_ask">Neptat se znovu</string>
     <string name="remount_action">Znovu připojit</string>
 
-    <string name="pdf_color_mode">Barvy PDF</string>
-    <string name="pdf_color_mode_light">Světlé (bez filtru)</string>
-    <string name="pdf_color_mode_sepia">Tmavé sépiové</string>
     <string name="pdf_color_mode_color">Zachovat barvy</string>
 </resources>

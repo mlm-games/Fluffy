@@ -361,8 +361,5 @@
     <string name="remount_dont_ask">不再询问</string>
     <string name="remount_action">重新挂载</string>
 
-    <string name="pdf_color_mode">PDF 颜色</string>
-    <string name="pdf_color_mode_light">浅色（无滤镜）</string>
-    <string name="pdf_color_mode_sepia">深褐色深色</string>
     <string name="pdf_color_mode_color">保留颜色</string>
 </resources>

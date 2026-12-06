@@ -367,8 +367,5 @@
     <string name="remount_dont_ask">Ne pitaj ponovno</string>
     <string name="remount_action">Ponovno montiraj</string>
 
-    <string name="pdf_color_mode">PDF boje</string>
-    <string name="pdf_color_mode_light">Svijetlo (bez filtra)</string>
-    <string name="pdf_color_mode_sepia">Sepija tamno</string>
     <string name="pdf_color_mode_color">Zadrži boje</string>
 </resources>

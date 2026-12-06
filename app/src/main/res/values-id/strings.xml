@@ -361,8 +361,5 @@
     <string name="remount_dont_ask">Jangan tanya lagi</string>
     <string name="remount_action">Pasang ulang</string>
 
-    <string name="pdf_color_mode">Warna PDF</string>
-    <string name="pdf_color_mode_light">Terang (tanpa filter)</string>
-    <string name="pdf_color_mode_sepia">Gelap sepia</string>
     <string name="pdf_color_mode_color">Pertahankan warna</string>
 </resources>

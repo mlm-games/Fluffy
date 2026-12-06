@@ -367,8 +367,5 @@
     <string name="remount_dont_ask">לא לשאול שוב</string>
     <string name="remount_action">חיבור מחדש</string>
 
-    <string name="pdf_color_mode">צבעי PDF</string>
-    <string name="pdf_color_mode_light">בהיר (ללא מסנן)</string>
-    <string name="pdf_color_mode_sepia">כהה ספיה</string>
     <string name="pdf_color_mode_color">שמור על צבעים</string>
 </resources>

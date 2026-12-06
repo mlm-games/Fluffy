@@ -361,8 +361,5 @@
     <string name="remount_dont_ask">다시 묻지 않기</string>
     <string name="remount_action">다시 마운트</string>
 
-    <string name="pdf_color_mode">PDF 색상</string>
-    <string name="pdf_color_mode_light">밝게 (필터 없음)</string>
-    <string name="pdf_color_mode_sepia">세피아 어둡게</string>
     <string name="pdf_color_mode_color">색상 유지</string>
 </resources>

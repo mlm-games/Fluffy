@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">Να μην ξαναρωτηθώ</string>
     <string name="remount_action">Επαναπροσάρτηση</string>
 
-    <string name="pdf_color_mode">Χρώματα PDF</string>
-    <string name="pdf_color_mode_light">Φωτεινό (χωρίς φίλτρο)</string>
-    <string name="pdf_color_mode_sepia">Σκοτεινό σέπια</string>
     <string name="pdf_color_mode_color">Διατήρηση χρωμάτων</string>
 </resources>

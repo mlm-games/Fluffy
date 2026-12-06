@@ -370,8 +370,5 @@
     <string name="remount_dont_ask">Більше не питати</string>
     <string name="remount_action">Перемонтувати</string>
 
-    <string name="pdf_color_mode">Кольори PDF</string>
-    <string name="pdf_color_mode_light">Світлий (без фільтра)</string>
-    <string name="pdf_color_mode_sepia">Темний сепія</string>
     <string name="pdf_color_mode_color">Зберегти кольори</string>
 </resources>

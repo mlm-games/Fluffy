@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">Fråga inte igen</string>
     <string name="remount_action">Montera om</string>
 
-    <string name="pdf_color_mode">PDF-färger</string>
-    <string name="pdf_color_mode_light">Ljust (utan filter)</string>
-    <string name="pdf_color_mode_sepia">Sepiamörkt</string>
     <string name="pdf_color_mode_color">Behåll färger</string>
 </resources>

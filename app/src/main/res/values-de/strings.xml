@@ -364,8 +364,5 @@
     <string name="remount_dont_ask">Nicht erneut fragen</string>
     <string name="remount_action">Neu einhängen</string>
 
-    <string name="pdf_color_mode">PDF-Farben</string>
-    <string name="pdf_color_mode_light">Hell (ohne Filter)</string>
-    <string name="pdf_color_mode_sepia">Sepia-Dunkel</string>
     <string name="pdf_color_mode_color">Farben beibehalten</string>
 </resources>
