@@ -1,3 +1,8 @@
+## v4.7.3
+
+- No user-facing changes were mentioned since previous release
+
+
 ## v4.7.2
 
 - Add Pdf color mode setting option (#75)
