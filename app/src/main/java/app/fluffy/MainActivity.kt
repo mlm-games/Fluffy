@@ -206,7 +206,7 @@ class MainActivity : AppCompatActivity() {
     private val manageStoragePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        if (storageAccessPolicy.hasStoragePermission()) {
+        if (storageAccessPolicy.hasFullFileSystemAccess()) {
             filesVM.onPermissionsChanged()
         } else {
             requestRegularStoragePermissions()
@@ -1056,32 +1056,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchPickRootOrFallback(alwaysInApp: Boolean) {
-        if (folderPickerActive) return
-        folderPickerActive = true
-        if (alwaysInApp) {
-            showInAppFolderPicker.value = true
-            inAppFolderPickerTitle.value = "Choose root folder"
-            pendingFolderCallback = { uri -> filesVM.openRoot(uri) }
-        } else {
-            pickRoot.launch(null)
-        }
+        launchTreePicker(alwaysInApp, "Choose root folder", pickRoot) { uri -> filesVM.openRoot(uri) }
     }
 
     private fun launchPickTargetDirOrFallback(
         alwaysInApp: Boolean,
         onPicked: ((Uri) -> Unit)? = null,
     ) {
+        launchTreePicker(alwaysInApp, "Choose destination folder", pickTargetDir, onPicked ?: ::handleTargetDirPicked)
+    }
+
+    private fun launchTreePicker(
+        alwaysInApp: Boolean,
+        title: String,
+        launcher: ActivityResultLauncher<Uri?>,
+        callback: (Uri) -> Unit,
+    ) {
         if (folderPickerActive) return
         folderPickerActive = true
-        val callback = onPicked ?: ::handleTargetDirPicked
+        pendingFolderCallback = callback
         if (alwaysInApp) {
             showInAppFolderPicker.value = true
-            inAppFolderPickerTitle.value = "Choose destination folder"
-            pendingFolderCallback = callback
-        } else {
-            pendingFolderCallback = callback
-            pickTargetDir.launch(null)
+            inAppFolderPickerTitle.value = title
+            return
         }
+        runCatching { launcher.launch(null) }
+            .onFailure {
+                AppLog.w("MainActivity", "system folder picker unavailable", it)
+                showInAppFolderPicker.value = true
+                inAppFolderPickerTitle.value = title
+            }
     }
 
     private fun persistSourceAccess(sources: List<Uri>) {
@@ -1267,13 +1271,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkStoragePermissions() {
-        if (!storageAccessPolicy.hasStoragePermission()) {
+        if (!storageAccessPolicy.hasFullFileSystemAccess()) {
             requestStoragePermission()
         }
     }
 
     private fun requestStoragePermission() {
-        if (storageAccessPolicy.shouldUseManageStorageFlow()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             requestManageStoragePermission()
         } else {
             requestRegularStoragePermissions()
@@ -1289,11 +1293,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestManageStoragePermission() {
         val intent = storageAccessPolicy.createManageStorageIntent()
-        if (intent != null) {
-            manageStoragePermissionLauncher.launch(intent)
-        } else {
-            requestRegularStoragePermissions()
-        }
+        runCatching { manageStoragePermissionLauncher.launch(intent) }
+            .onFailure {
+                AppLog.w("MainActivity", "manage storage settings unavailable", it)
+                requestRegularStoragePermissions()
+            }
     }
 
     private fun answerRemount(

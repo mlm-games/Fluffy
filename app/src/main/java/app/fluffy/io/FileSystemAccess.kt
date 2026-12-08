@@ -63,10 +63,10 @@ class FileSystemAccess(
         }
     }
 
-    fun hasStoragePermission(): Boolean = storageAccessPolicy.hasStoragePermission()
+    fun hasFullFileSystemAccess(): Boolean = storageAccessPolicy.hasFullFileSystemAccess()
 
     fun getExternalStorageRoot(): File? {
-        return if (hasStoragePermission()) {
+        return if (hasFullFileSystemAccess()) {
             Environment.getExternalStorageDirectory()
         } else {
             null
@@ -74,7 +74,7 @@ class FileSystemAccess(
     }
 
     fun listFiles(directory: File): List<File> {
-        if (!hasStoragePermission()) return emptyList()
+        if (!hasFullFileSystemAccess()) return emptyList()
         return directory.listFiles()?.toList() ?: emptyList()
     }
 

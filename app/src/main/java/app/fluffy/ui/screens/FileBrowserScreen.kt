@@ -191,7 +191,7 @@ fun FileBrowserScreen(
     state: FileBrowserState,
     isPickerMode: Boolean = false,
     onPickFile: (Uri) -> Unit = {},
-    onPickRoot: () -> Unit,
+    onPickRoot: (() -> Unit)? = null,
     onOpenDir: (Uri) -> Unit,
     onBack: () -> Unit,
     onExtractArchive: (Uri, Uri) -> Unit,
@@ -640,13 +640,13 @@ fun FileBrowserScreen(
                                         }
                                     )
                                 }
-                                if (!pickFolderMode) {
+                                if (!pickFolderMode && onPickRoot != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.pick_saf_folder)) },
                                         leadingIcon = { Icon(Icons.Default.FolderOpen, null) },
                                         onClick = {
                                             overflowMenuExpanded = false
-                                            onPickRoot()
+                                            onPickRoot?.invoke()
                                         }
                                     )
                                 }
@@ -972,6 +972,7 @@ fun FileBrowserScreen(
                     onBookmarkClick = onBookmarkClick,
                     onRemoveBookmark = onRemoveBookmark,
                     onRequestPermission = onRequestPermission,
+                    onPickFolder = onPickRoot,
                     hasPermission = state.canAccessFileSystem,
                     modifier = Modifier.padding(it)
                 )
@@ -1148,7 +1149,7 @@ fun FileBrowserScreen(
                         Text(stringResource(R.string.no_location_selected), style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(onClick = onShowQuickAccess) { Text(stringResource(R.string.browse_files)) }
-                            OutlinedButton(onClick = onPickRoot) { Text(stringResource(R.string.pick_folder)) }
+                            onPickRoot?.let { pick -> OutlinedButton(onClick = pick) { Text(stringResource(R.string.pick_folder)) } }
                         }
                     }
                 }
@@ -1528,7 +1529,8 @@ private fun QuickAccessView(
     onRemoveBookmark: (Bookmark) -> Unit,
     onRequestPermission: () -> Unit,
     hasPermission: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPickFolder: (() -> Unit)? = null
 ) {
     if (!hasPermission) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1546,6 +1548,7 @@ private fun QuickAccessView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(onClick = onRequestPermission) { Text(stringResource(R.string.grant_permission_action)) }
+                onPickFolder?.let { pick -> OutlinedButton(onClick = pick) { Text(stringResource(R.string.pick_folder)) } }
             }
         }
     } else {

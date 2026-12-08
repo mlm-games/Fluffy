@@ -117,7 +117,7 @@ class SafIo(
     }
 
     fun listFiles(dir: File): List<File> {
-        if (!fileSystemAccess.hasStoragePermission()) return emptyList()
+        if (!fileSystemAccess.hasFullFileSystemAccess()) return emptyList()
         val files = dir.listFiles()?.toList() ?: emptyList()
         return files.sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
     }

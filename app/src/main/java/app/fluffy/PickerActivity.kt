@@ -93,7 +93,7 @@ class PickerActivity : ComponentActivity() {
                         state = browserState,
                         isPickerMode = isFilePickMode,
                         onPickFile = { uri -> returnPickedFile(uri) },
-                        onPickRoot = { /* picker hosts have no internal root flow */ },
+                        onPickRoot = null,
                         isTreePickMode = isTreePickMode || isCreateDocumentMode,
                         isCreateDocumentMode = isCreateDocumentMode,
                         createDocumentInitialName = createDocumentInitialName,
@@ -412,7 +412,7 @@ class PickerActivity : ComponentActivity() {
 
     private fun requestStoragePermission() {
         filesVM.onPermissionsChanged()
-        if (!storageAccessPolicy.hasStoragePermission()) {
+        if (!storageAccessPolicy.hasFullFileSystemAccess()) {
             snackbar.show("Storage permission needed to browse all folders")
         }
     }

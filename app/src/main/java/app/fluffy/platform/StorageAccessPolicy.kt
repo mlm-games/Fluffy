@@ -13,38 +13,22 @@ import androidx.core.net.toUri
 class StorageAccessPolicy(
     private val context: Context,
 ) {
-    fun hasStoragePermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && canRequestManageStorage()) {
+    fun hasFullFileSystemAccess(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
         } else {
             missingRegularPermissions().isEmpty()
         }
     }
 
-    fun canRequestManageStorage(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-
-        val specificIntent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-            data = "package:${context.packageName}".toUri()
-        }
-        if (specificIntent.resolveActivity(context.packageManager) != null) return true
-
-        val generalIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-        return generalIntent.resolveActivity(context.packageManager) != null
-    }
-
-    fun createManageStorageIntent(): Intent? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-
+    fun createManageStorageIntent(): Intent {
         val specificIntent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
             data = "package:${context.packageName}".toUri()
         }
         if (specificIntent.resolveActivity(context.packageManager) != null) return specificIntent
-
         val generalIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-        return generalIntent.takeIf {
-            it.resolveActivity(context.packageManager) != null
-        }
+        if (generalIntent.resolveActivity(context.packageManager) != null) return generalIntent
+        return specificIntent
     }
 
     fun missingRegularPermissions(): List<String> {
@@ -73,9 +57,5 @@ class StorageAccessPolicy(
         }
 
         return permissions
-    }
-
-    fun shouldUseManageStorageFlow(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && canRequestManageStorage()
     }
 }

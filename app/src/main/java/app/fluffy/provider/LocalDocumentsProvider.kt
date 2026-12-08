@@ -1,12 +1,9 @@
 package app.fluffy.provider
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.pm.ProviderInfo
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.os.Build
 import android.os.CancellationSignal
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -65,20 +62,15 @@ class LocalDocumentsProvider : DocumentsProvider() {
 
     override fun onCreate(): Boolean = true
 
-    private fun hasStoragePermission(): Boolean {
+    private fun hasFullFileSystemAccess(): Boolean {
         runCatching {
             val koin = GlobalContext.getOrNull()
             if (koin != null) {
-                return koin.get<app.fluffy.platform.StorageAccessPolicy>().hasStoragePermission()
+                return koin.get<app.fluffy.platform.StorageAccessPolicy>().hasFullFileSystemAccess()
             }
         }
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Environment.isExternalStorageManager()
-        } else {
-            val ctx = context ?: return false
-            ctx.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                PackageManager.PERMISSION_GRANTED
-        }
+        val ctx = context ?: return false
+        return app.fluffy.platform.StorageAccessPolicy(ctx).hasFullFileSystemAccess()
     }
 
     private fun getAllStorageRoots(): List<File> {
@@ -239,7 +231,7 @@ class LocalDocumentsProvider : DocumentsProvider() {
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String? {
         val parent = runCatching { containedFile(parentDocumentId) }.getOrNull() ?: return null
         if (!parent.isDirectory || !parent.canWrite()) return null
-        if (!hasStoragePermission()) return null
+        if (!hasFullFileSystemAccess()) return null
         if (displayName.isBlank() || displayName == "." || displayName == "..") return null
         if ('/' in displayName || '\\' in displayName || '\u0000' in displayName) return null
         val target = File(parent, displayName)
@@ -264,7 +256,7 @@ class LocalDocumentsProvider : DocumentsProvider() {
     override fun deleteDocument(documentId: String) {
         val file = containedFile(documentId)
         if (!file.exists()) throw FileNotFoundException(documentId)
-        if (!hasStoragePermission()) throw SecurityException("No storage permission")
+        if (!hasFullFileSystemAccess()) throw SecurityException("No storage permission")
         if (isSymlink(file)) {
             if (!file.delete()) throw FileNotFoundException("Failed to delete $documentId")
             return

@@ -118,7 +118,7 @@ class FileBrowserViewModel(
 
     private fun initializeFileAccess() {
         viewModelScope.launch {
-            val hasAccess = fileSystemAccess.hasStoragePermission()
+            val hasAccess = fileSystemAccess.hasFullFileSystemAccess()
             _state.value = _state.value.copy(canAccessFileSystem = hasAccess)
             if (hasAccess) showQuickAccess() else {
                 _state.value = _state.value.copy(
@@ -501,7 +501,7 @@ class FileBrowserViewModel(
     }
 
     private fun loadFileSystemItems(directory: File): List<File> {
-        if (!fileSystemAccess.hasStoragePermission()) return emptyList()
+        if (!fileSystemAccess.hasFullFileSystemAccess()) return emptyList()
         val files = directory.listFiles()?.toList() ?: emptyList()
         val filtered = files.filter { if (showHidden) true else !it.name.startsWith(".") }
         return FileSort.sortFiles(filtered, sortMode, sortReverse)
@@ -915,7 +915,7 @@ class FileBrowserViewModel(
     }
 
     private fun updatePermissionFlag() {
-        val has = fileSystemAccess.hasStoragePermission()
+        val has = fileSystemAccess.hasFullFileSystemAccess()
         _state.value = _state.value.copy(canAccessFileSystem = has)
     }
 
