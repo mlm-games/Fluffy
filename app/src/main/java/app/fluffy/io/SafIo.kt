@@ -3,6 +3,7 @@ package app.fluffy.io
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import app.fluffy.cache.CacheManager
@@ -72,7 +73,7 @@ class SafIo(
         return when (dir.scheme) {
             "content" -> {
                 val doc = DocumentFile.fromTreeUri(context, dir) ?: return emptyList()
-                val children = doc.listFiles().toList()
+                val children = mergeDirectChildren(dir, doc.listFiles().toList())
                 children.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
             }
             "file" -> {
@@ -82,6 +83,31 @@ class SafIo(
             }
             else -> emptyList()
         }
+    }
+
+    // Some ROMs (e.g. Salute TV) serve a stub DocumentsProvider whose child
+    // listing only returns media files; with all-files access the same
+    // directory can be listed directly and merged in by name.
+    private fun mergeDirectChildren(dir: Uri, safChildren: List<DocumentFile>): List<DocumentFile> {
+        if (!fileSystemAccess.hasFullFileSystemAccess()) return safChildren
+        val file = treeUriToFile(dir) ?: return safChildren
+        val direct = runCatching { file.listFiles()?.toList() }.getOrNull() ?: return safChildren
+        if (direct.isEmpty()) return safChildren
+        val known = safChildren.mapNotNull { it.name }.toSet()
+        val extra = direct.filter { it.name !in known }.map { DocumentFile.fromFile(it) }
+        return if (extra.isEmpty()) safChildren else safChildren + extra
+    }
+
+    private fun treeUriToFile(uri: Uri): File? {
+        val treeId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+        val volume = treeId.substringBefore(':', "")
+        val relative = treeId.substringAfter(':', "")
+        val base = when (volume) {
+            "primary", "home" -> Environment.getExternalStorageDirectory()
+            "" -> File("/")
+            else -> File("/storage/$volume")
+        }
+        return if (relative.isBlank()) base else File(base, relative)
     }
 
     fun statPermissions(uri: Uri): PermInfo? {
