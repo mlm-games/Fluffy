@@ -95,9 +95,8 @@ import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.PasswordRequiredException
+import app.fluffy.archive.isPasswordAuthException
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream
-import org.tukaani.xz.CorruptedInputException
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -674,39 +673,27 @@ fun ArchiveViewerScreen(
                                         } else {
                                             val pathInArchive = currentPath + e.path
                                             scope.launch {
+                                                val pwdSnapshot = password.ifBlank { null }
                                                 val uri = try {
                                                     extractEntryToCache(
                                                         pathInArchive = pathInArchive,
                                                         ctx = ctx,
                                                         archiveName = title,
                                                         archiveUri = archiveUri,
-                                                        pwd = password.ifBlank { null },
+                                                        pwd = pwdSnapshot,
                                                         archiveEngine = archive,
                                                         safIo = io,
                                                         cacheManager = cacheManager
                                                     )
-                                                } catch (e: PasswordRequiredException) {
-                                                    password = ""
-                                                    askPassword = true
-                                                    null
-                                                } catch (e: net.lingala.zip4j.exception.ZipException) {
-                                                    if (password.isNotBlank() &&
-                                                        e.type == net.lingala.zip4j.exception.ZipException.Type.WRONG_PASSWORD
-                                                    ) {
+                                                } catch (ex: kotlinx.coroutines.CancellationException) {
+                                                    throw ex
+                                                } catch (ex: Exception) {
+                                                    if (isPasswordAuthException(ex, pwdSnapshot != null)) {
                                                         password = ""
                                                         askPassword = true
+                                                    } else {
+                                                        AppLog.w("ArchiveViewer", "preview extract failed: $pathInArchive", ex)
                                                     }
-                                                    null
-                                                } catch (e: CorruptedInputException) {
-                                                    if (password.isNotBlank()) {
-                                                        password = ""
-                                                        askPassword = true
-                                                    }
-                                                    null
-                                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                                    throw e
-                                                } catch (e: Exception) {
-                                                    AppLog.w("ArchiveViewer", "preview extract failed: $pathInArchive", e)
                                                     null
                                                 }
                                                 if (uri != null) openPreview(uri, e.path, ctx, settings)
@@ -765,7 +752,7 @@ fun ArchiveViewerScreen(
     }
 
     if (askPassword) {
-        var local by rememberSaveable { mutableStateOf("") }
+        var local by remember(askPassword) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { askPassword = false },
             title = { Text(stringResource(R.string.password_required)) },
@@ -941,7 +928,6 @@ private suspend fun extractEntryToCache(
         val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(64).ifBlank { "item" }
         val out = cacheManager.tempFile(CacheManager.Area.Previews, "preview_", "_$safeName")
         var found = false
-        val stagedSplit = runCatching { safIo.stageSplitSet(archiveUri) }.getOrNull()
 
         archiveEngine.extractAll(
             archiveName.ifBlank { "archive" },
@@ -970,17 +956,10 @@ private suspend fun extractEntryToCache(
             runCatching { out.delete() }
             null
         }
-    } catch (e: PasswordRequiredException) {
+    } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
-    } catch (e: net.lingala.zip4j.exception.ZipException) {
-        if (pwd != null && e.type == net.lingala.zip4j.exception.ZipException.Type.WRONG_PASSWORD) throw e
-        AppLog.w("ArchiveViewer", "extractEntryToCache failed: $pathInArchive", e)
-        null
-    } catch (e: CorruptedInputException) {
-        if (pwd != null) throw e
-        AppLog.w("ArchiveViewer", "extractEntryToCache failed: $pathInArchive", e)
-        null
     } catch (e: Exception) {
+        if (isPasswordAuthException(e, pwd != null)) throw e
         AppLog.w("ArchiveViewer", "extractEntryToCache failed: $pathInArchive", e)
         null
     } finally {

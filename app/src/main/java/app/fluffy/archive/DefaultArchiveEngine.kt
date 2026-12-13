@@ -30,16 +30,23 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.Locale
 
-internal fun passwordAuthFailure(t: Throwable, passwordSupplied: Boolean): Boolean {
-    if (!passwordSupplied) return false
+internal fun passwordSignal(t: Throwable): Boolean {
     if (t is PasswordRequiredException) return true
     if (t is ZipException && t.type == ZipException.Type.WRONG_PASSWORD) return true
-    if (t is CorruptedInputException) return true
     val msg = (t.message ?: "").lowercase(Locale.ROOT)
     val type = t::class.java.simpleName.lowercase(Locale.ROOT)
     return msg.contains("password") || msg.contains("encrypt") || msg.contains("wrong pass") ||
-        msg.contains("crc") || type.contains("password") || type.contains("crypt")
+        type.contains("password") || type.contains("crypt")
 }
+
+internal fun passwordAuthFailure(t: Throwable, passwordSupplied: Boolean): Boolean {
+    if (!passwordSupplied) return false
+    if (t is CorruptedInputException) return true
+    return passwordSignal(t)
+}
+
+internal fun isPasswordAuthException(t: Throwable, passwordSupplied: Boolean): Boolean =
+    t is PasswordRequiredException || passwordAuthFailure(t, passwordSupplied)
 
 class DefaultArchiveEngine(
     @Suppress("unused") // kept for possible future needs
@@ -91,13 +98,12 @@ class DefaultArchiveEngine(
         } catch (e: Throwable) {
             AppLog.w("ArchiveEngine", "listZipRandomAccess failed: $file", e)
             val msg = e.message ?: e.toString()
-            val lower = msg.lowercase(Locale.ROOT)
-            val encryptedHint = lower.contains("password") || lower.contains("encrypt")
+            val encryptedHint = passwordSignal(e)
             ArchiveEngine.ListResult(
                 emptyList(),
                 encrypted = encryptedHint,
                 error = if (encryptedHint && (password == null || password.isEmpty())) null else msg,
-                authFailed = passwordAuthFailure(e, !password.isNullOrEmpty())
+                authFailed = passwordAuthFailure(e, password?.isNotEmpty() == true)
             )
         }
     }
@@ -136,11 +142,11 @@ class DefaultArchiveEngine(
         onProgress: (Int, Int) -> Unit
     ): ArchiveEngine.VerifyResult = withContext(Dispatchers.IO) {
         val listed = list(archiveName, open, password)
-        if (listed.error != null) {
-            return@withContext ArchiveEngine.VerifyResult(false, 0, error = listed.error)
-        }
         if (listed.authFailed) {
             return@withContext ArchiveEngine.VerifyResult(false, 0, error = "Wrong password")
+        }
+        if (listed.error != null) {
+            return@withContext ArchiveEngine.VerifyResult(false, 0, error = listed.error)
         }
         val totalFiles = listed.entries.count { !it.isDir }
         var checked = 0
@@ -577,15 +583,13 @@ class DefaultArchiveEngine(
         } catch (e: Throwable) {
             AppLog.w("ArchiveEngine", "listZip failed: $archiveName", e)
             val msg = (e.message ?: e.toString())
-            val lower = msg.lowercase(Locale.ROOT)
-            val isEncryptedHint = lower.contains("password") || lower.contains("encrypt") ||
-                e::class.java.simpleName.lowercase(Locale.ROOT).contains("password")
+            val isEncryptedHint = passwordSignal(e)
             val needsPassword = isEncryptedHint && (password == null || password.isEmpty())
             ArchiveEngine.ListResult(
                 emptyList(),
                 encrypted = isEncryptedHint,
                 error = if (needsPassword) null else msg,
-                authFailed = passwordAuthFailure(e, !password.isNullOrEmpty())
+                authFailed = passwordAuthFailure(e, password?.isNotEmpty() == true)
             )
         }
     }
@@ -672,6 +676,7 @@ class DefaultArchiveEngine(
         val list = mutableListOf<ArchiveEngine.Entry>()
         var encrypted = false
         var authFailed = false
+        var failure: Throwable? = null
 
         try {
             val sevenZ = openSevenZ(tmp, password)
@@ -699,19 +704,26 @@ class DefaultArchiveEngine(
                 }
             }
         } catch (t: Throwable) {
-            val msg = (t.message ?: "").lowercase(Locale.ROOT)
-            val type = t::class.java.simpleName.lowercase(Locale.ROOT)
-            encrypted = encrypted || t is PasswordRequiredException || type.contains("password") ||
-                    type.contains("crypt") ||
-                    msg.contains("password") ||
-                    msg.contains("encrypted") ||
-                    msg.contains("wrong pass")
-            authFailed = passwordAuthFailure(t, !password.isNullOrEmpty())
+            failure = t
+            encrypted = encrypted || passwordSignal(t)
+            authFailed = passwordAuthFailure(t, password?.isNotEmpty() == true)
         } finally {
             tmp.delete()
         }
 
-        return ArchiveEngine.ListResult(list, encrypted = encrypted, authFailed = authFailed)
+        val f = failure
+        val error = when {
+            f == null -> null
+            authFailed -> null
+            passwordSignal(f) && password?.isNotEmpty() != true -> null
+            else -> f.message ?: f.toString()
+        }
+        return ArchiveEngine.ListResult(
+            if (failure == null) list else emptyList(),
+            encrypted = encrypted,
+            error = error,
+            authFailed = authFailed
+        )
     }
 
     private fun extractSevenZ(
@@ -755,7 +767,7 @@ class DefaultArchiveEngine(
 
     private fun openSevenZ(tmp: File, password: CharArray?): SevenZFile =
         SevenZFile.builder().setFile(tmp).apply {
-            if (!password.isNullOrEmpty()) setPassword(password)
+            password?.takeIf { it.isNotEmpty() }?.let { setPassword(it) }
         }.get()
 
     private fun stageSevenZTemp(archiveName: String, open: () -> InputStream): File {
