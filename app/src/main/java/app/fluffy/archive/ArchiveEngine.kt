@@ -6,7 +6,12 @@ import java.io.OutputStream
 
 interface ArchiveEngine {
     data class Entry(val path: String, val isDir: Boolean, val size: Long, val time: Long)
-    data class ListResult(val entries: List<Entry>, val encrypted: Boolean, val error: String? = null)
+    data class ListResult(
+        val entries: List<Entry>,
+        val encrypted: Boolean,
+        val error: String? = null,
+        val authFailed: Boolean = false
+    )
     data class VerifyResult(
         val ok: Boolean,
         val checked: Int,

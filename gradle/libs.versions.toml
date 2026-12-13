@@ -37,6 +37,7 @@ androidbrowserhelper = "2.7.2"
 datastorePreferencesCore = "1.2.1"
 xz = "1.12"
 zip4j = "2.11.6"
+junit = "4.13.2"
 zstdJni = "1.5.7-11"
 animation = "1.11.4"
 shizuku = "13.1.5"
@@ -103,6 +104,7 @@ androidbrowserhelper = { group = "com.google.androidbrowserhelper", name = "andr
 androidx-datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "datastorePreferencesCore" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
 zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
+junit = { module = "junit:junit", version.ref = "junit" }
 zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstdJni" }
 androidx-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "animation" }
 
