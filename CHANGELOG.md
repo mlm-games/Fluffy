@@ -1,3 +1,8 @@
+## v4.7.4
+
+- Merge direct listings into SAF children
+
+
 ## v4.7.3
 
 - No user-facing changes were mentioned since previous release
